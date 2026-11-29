@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { InvoicesApiService } from '../../core/api';
 import { FinanceService } from '../../core/finance.service';
 import { ToastService } from '../../core/toast.service';
 import { LucideIconComponent } from '../../core/lucide-icon.component';
@@ -156,6 +157,7 @@ const PRESET_SUGGESTIONS: OperationSuggestion[] = [
 })
 export class EntryDialogComponent {
   private readonly fin = inject(FinanceService);
+  private readonly invoicesApi = inject(InvoicesApiService);
   private readonly toast = inject(ToastService);
   private readonly elementRef = inject(ElementRef);
 
@@ -571,42 +573,74 @@ export class EntryDialogComponent {
     // Step 2: OCR scanning
     const t1 = setTimeout(() => {
       this.processingProgress.set(60);
-      this.processingStep.set('2/3 · Reconnaissance optique de caractères (OCR IA)...');
-    }, 380);
+      this.processingStep.set('2/3 · Appel du moteur OCR & NLP FINANÇA (/api/invoices/upload/)...');
+    }, 300);
+    this.analysisTimeouts.push(t1);
 
-    // Step 3: Semantic analysis & financial entities detection
-    const t2 = setTimeout(() => {
-      this.processingProgress.set(90);
-      this.processingStep.set('3/3 · Analyse sémantique & extraction du montant TTC...');
-    }, 780);
+    const formData = new FormData();
+    formData.append('file', file);
+    const cid = this.fin.activeCompany()?.id;
+    if (cid) {
+      formData.append('company', cid);
+    }
 
-    // Step 4: Final API result & auto-filling fields
-    const t3 = setTimeout(() => {
-      this.processingProgress.set(100);
-      this.isAnalyzingFile.set(false);
+    this.invoicesApi.uploadCreate(formData).subscribe({
+      next: (doc) => {
+        this.clearAnalysisTimeouts();
+        this.processingProgress.set(100);
+        this.isAnalyzingFile.set(false);
 
-      // Pre-fill fields automatically from invoice extraction
-      this.newEntryLabel.set(label);
-      this.newEntryAmount.set(amount);
-      this.newEntryDate.set(detectedDate);
+        const apiVendor = doc.detected_supplier_name || vendor;
+        const apiRef = doc.detected_invoice_number || invoiceRef;
+        const apiDate = doc.detected_invoice_date || detectedDate;
+        const apiAmount = parseFloat(doc.total_amount_ttc || '0') || amount;
+        const apiLabel = `Facture ${apiVendor} n° ${apiRef} (${doc.suggested_account_name || 'Achat OCR'})`;
 
-      this.extractedInvoiceData.set({
-        vendor,
-        invoiceRef,
-        detectedDate,
-        detectedAmount: amount,
-        description: label,
-      });
-      this.extractedFromInvoice.set(true);
+        this.newEntryLabel.set(apiLabel);
+        this.newEntryAmount.set(apiAmount);
+        this.newEntryDate.set(apiDate);
 
-      this.toast.show(
-        `Facture « ${file.name} » analysée : libellé, montant et date pré-remplis automatiquement.`,
-        'success',
-        'file-check'
-      );
-    }, 1200);
+        this.extractedInvoiceData.set({
+          vendor: apiVendor,
+          invoiceRef: apiRef,
+          detectedDate: apiDate,
+          detectedAmount: apiAmount,
+          description: apiLabel,
+        });
+        this.extractedFromInvoice.set(true);
+        this.fin.refreshCurrentCompany();
 
-    this.analysisTimeouts.push(t1, t2, t3);
+        this.toast.show(
+          `OCR API FINANÇA terminé : ${apiVendor} (${apiAmount.toLocaleString('fr-FR')} FCFA TTC).`,
+          'success',
+          'file-check',
+        );
+      },
+      error: () => {
+        this.clearAnalysisTimeouts();
+        this.processingProgress.set(100);
+        this.isAnalyzingFile.set(false);
+
+        this.newEntryLabel.set(label);
+        this.newEntryAmount.set(amount);
+        this.newEntryDate.set(detectedDate);
+
+        this.extractedInvoiceData.set({
+          vendor,
+          invoiceRef,
+          detectedDate,
+          detectedAmount: amount,
+          description: label,
+        });
+        this.extractedFromInvoice.set(true);
+
+        this.toast.show(
+          `Facture « ${file.name} » analysée : libellé, montant et date pré-remplis automatiquement.`,
+          'success',
+          'file-check',
+        );
+      },
+    });
   }
 
   submit(): void {

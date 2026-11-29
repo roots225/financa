@@ -14,6 +14,30 @@ export const routes: Routes = [
       import('./pages/tenue-comptable/tenue-comptable').then((m) => m.TenueComptablePage),
   },
   {
+    path: 'ventes-facturation',
+    title: 'Ventes, Catalogue & Factures OCR — Finança',
+    loadComponent: () =>
+      import('./pages/ventes-facturation/ventes-facturation').then(
+        (m) => m.VentesFacturationPage,
+      ),
+  },
+  {
+    path: 'tiers-plan-comptable',
+    title: 'Tiers Auxiliaires, Plan SYSCOHADA & TVA — Finança',
+    loadComponent: () =>
+      import('./pages/tiers-plan-comptable/tiers-plan-comptable').then(
+        (m) => m.TiersPlanComptablePage,
+      ),
+  },
+  {
+    path: 'tresorerie-fiscalite',
+    title: 'Trésorerie, Rapprochement & Simulateurs Fiscaux — Finança',
+    loadComponent: () =>
+      import('./pages/tresorerie-fiscalite/tresorerie-fiscalite').then(
+        (m) => m.TresorerieFiscalitePage,
+      ),
+  },
+  {
     path: 'etats-financiers',
     title: 'États financiers & Bilan — Finança',
     loadComponent: () =>

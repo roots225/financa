@@ -61,20 +61,46 @@
         }
 
         <!-- Entity Active Card -->
-        <div class="px-2 py-2 shrink-0">
+        <div class="relative px-2 py-2 shrink-0">
           @if (!sidebarCollapsed()) {
-            <div class="flex items-center justify-between rounded-xl bg-navy-raised p-2.5">
+            <button
+              type="button"
+              (click)="toggleCompanyPicker($event)"
+              class="flex w-full items-center justify-between rounded-xl bg-navy-raised p-2.5 text-left hover:bg-navy-line transition-colors cursor-pointer"
+            >
               <div class="flex items-center gap-2 overflow-hidden">
-                <lucide-icon name="building" size="16" class="text-navy-muted shrink-0" />
+                <lucide-icon name="building" size="16" class="text-brand-teal shrink-0" />
                 <div class="truncate">
-                  <p class="text-badge font-semibold uppercase text-navy-muted">Entité active</p>
+                  <div class="flex items-center gap-1.5">
+                    <p class="text-badge font-semibold uppercase text-navy-muted">Entité active</p>
+                    @if (fin.apiConnected()) {
+                      <span class="h-1.5 w-1.5 rounded-full bg-brand-teal" title="Connecté à l'API FINANÇA"></span>
+                    }
+                  </div>
                   <p class="truncate text-body-sm font-medium">{{ fin.entity.name }}</p>
                 </div>
               </div>
-              <button type="button" aria-label="Changer d'entité" class="rounded-lg p-1 text-navy-muted hover:bg-navy-line hover:text-white">
+              <span class="rounded-lg p-1 text-navy-muted">
                 <lucide-icon name="chevrons-up-down" size="16" />
-              </button>
-            </div>
+              </span>
+            </button>
+
+            @if (companyPickerOpen() && fin.companies().length > 0) {
+              <div class="mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-navy-line bg-navy-raised p-1 shadow-2xl">
+                @for (c of fin.companies(); track c.id) {
+                  <button
+                    type="button"
+                    (click)="switchCompany(c.id)"
+                    class="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-navy-line cursor-pointer"
+                    [class.bg-primary]="fin.activeCompany()?.id === c.id"
+                    [class.text-white]="fin.activeCompany()?.id === c.id"
+                  >
+                    <span class="truncate font-medium">{{ c.name }}</span>
+                    <span class="ml-2 shrink-0 rounded bg-navy px-1.5 py-0.5 text-[10px] font-mono text-brand-teal">{{ c.tax_regime }}</span>
+                  </button>
+                }
+              </div>
+            }
           } @else {
             <div class="group relative flex justify-center py-1" title="Entité active : {{ fin.entity.name }}">
               <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-raised text-navy-muted hover:text-white cursor-pointer shadow-sm">
@@ -383,11 +409,11 @@
             [class.bg-surface-container]="userMenuOpen()"
           >
             <div class="hidden text-right lg:block">
-              <p class="text-body-sm font-semibold leading-tight group-hover:text-primary transition-colors">Dr. Gilles Yao</p>
-              <p class="tabular text-[11px] leading-tight text-secondary">Directeur des Risques · Senior</p>
+              <p class="text-body-sm font-semibold leading-tight group-hover:text-primary transition-colors">{{ userDisplayName() }}</p>
+              <p class="tabular text-[11px] leading-tight text-secondary truncate max-w-48">{{ userRoleLabel() }}</p>
             </div>
             <div class="bg-primary flex h-9 w-9 items-center justify-center rounded-xl text-xs font-bold text-white shadow-sm ring-2 ring-white">
-              GY
+              {{ userInitials() }}
             </div>
             <lucide-icon name="chevron-down" size="14" class="text-secondary transition-transform duration-200" [class.rotate-180]="userMenuOpen()" />
           </button>
@@ -402,17 +428,17 @@
               <div class="border-b border-slate-100 bg-slate-50/80 p-4">
                 <div class="flex items-center gap-3">
                   <div class="bg-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white shadow-sm">
-                    GY
+                    {{ userInitials() }}
                   </div>
                   <div class="min-w-0 flex-1">
-                    <h4 class="text-xs font-bold text-slate-900 truncate">Dr. Gilles Yao</h4>
-                    <p class="text-[11px] text-slate-500 truncate">gilles.yao&#64;centrafin.ci</p>
+                    <h4 class="text-xs font-bold text-slate-900 truncate">{{ userDisplayName() }}</h4>
+                    <p class="text-[11px] text-slate-500 truncate">{{ userEmail() }}</p>
                     <div class="mt-1 flex items-center gap-1.5">
                       <span class="inline-flex items-center gap-1 rounded-full bg-teal-100 px-2 py-0.5 text-[9px] font-bold text-primary uppercase tracking-wider">
                         <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
-                        eIDAS N3
+                        JWT HS256
                       </span>
-                      <span class="text-[10px] text-slate-400 font-mono">ID: CF-8492</span>
+                      <span class="text-[10px] text-slate-400 font-mono">{{ fin.apiConnected() ? 'API LIVE' : 'LOCAL' }}</span>
                     </div>
                   </div>
                 </div>
