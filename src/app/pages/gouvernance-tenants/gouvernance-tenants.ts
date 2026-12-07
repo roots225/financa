@@ -1,5 +1,7 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Component, OnInit, PLATFORM_ID, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import {
   Branch,
@@ -55,6 +57,7 @@ export class GouvernanceTenantsPage implements OnInit {
   protected readonly fin = inject(FinanceService);
   private readonly tenantsApi = inject(TenantsApiService);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   readonly activeTab = signal<GovernanceTab>('organizations');
@@ -77,6 +80,25 @@ export class GouvernanceTenantsPage implements OnInit {
   readonly entitlements = signal<EntitlementsData | null>(null);
 
   constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const tab = params.get('tab') as GovernanceTab | null;
+      if (
+        tab &&
+        (
+          [
+            'organizations',
+            'companies',
+            'fiscal-journals',
+            'subscriptions',
+            'mandates',
+            'memberships',
+          ] as const
+        ).includes(tab)
+      ) {
+        this.activeTab.set(tab);
+      }
+    });
+
     effect(() => {
       const activeCompany = this.fin.activeCompany();
       if (this.isBrowser && activeCompany) {

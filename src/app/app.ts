@@ -1,5 +1,5 @@
 import { Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthApiService, TokenService } from './core/api';
 import { ConfirmDialogComponent } from './core/confirm-dialog.component';
@@ -10,19 +10,23 @@ import { NotificationService } from './core/notification.service';
 import { ToastService } from './core/toast.service';
 
 interface NavItem {
+  id: string;
   path: string;
   label: string;
   icon: string;
+  queryParams?: Record<string, string>;
+  defaultTab?: boolean;
+  children?: NavItem[];
+}
+
+interface NavGroup {
+  id: string;
+  label: string;
+  items: NavItem[];
 }
 
 @Component({
-  imports: [
-    RouterOutlet,
-    RouterLink,
-    RouterLinkActive,
-    LucideIconComponent,
-    ConfirmDialogComponent,
-  ],
+  imports: [RouterOutlet, RouterLink, LucideIconComponent, ConfirmDialogComponent],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
@@ -75,24 +79,158 @@ export class App {
     return name.slice(0, 2).toUpperCase();
   });
 
-  protected readonly nav: NavItem[] = [
-    { path: '/dashboard', label: 'Tableau de bord', icon: 'line-chart' },
-    { path: '/tenue-comptable', label: 'Tenue comptable', icon: 'book-open' },
-    { path: '/etats-financiers', label: 'États financiers', icon: 'landmark' },
-    { path: '/ventes-facturation', label: 'Ventes & récouvrements', icon: 'receipt' },
-    { path: '/tiers-plan-comptable', label: 'Tiers & Lettrage', icon: 'table' },
-    { path: '/tresorerie-fiscalite', label: 'Trésorerie & Rapprochement', icon: 'calculator' },
-    { path: '/liasse-fiscale', label: 'Liasse Fiscale & DGI', icon: 'file-text' },
-    { path: '/analyse-risques', label: 'Analyse des risques', icon: 'shield-check' },
-    // { path: '/dossier-banques', label: 'Dossier & Banques', icon: 'wallet' },
-    // { path: '/comite-credit', label: 'Comité de Crédit', icon: 'vote' },
-    // { path: '/analyses-previsionnel', label: 'Analyses & Prévisionnel', icon: 'sparkles' },
-    // { path: '/imports', label: 'Imports & Intégrations', icon: 'arrow-left-right' },
-    { path: '/gouvernance', label: 'Entités & Gouvernance', icon: 'building-2' },
+  protected readonly currentUrl = signal(this.router.url);
+  protected readonly expandedSubmenus = signal<Record<string, boolean>>({
+    'bilan-actif-passif': true,
+  });
+
+  protected readonly navGroups: NavGroup[] = [
+    {
+      id: 'pilotage',
+      label: 'Pilotage',
+      items: [
+        { id: 'dashboard', path: '/dashboard', label: 'Tableau de bord', icon: 'line-chart' },
+      ],
+    },
+    {
+      id: 'operations',
+      label: 'Opérations',
+      items: [
+        {
+          id: 'tenue-comptable',
+          path: '/tenue-comptable',
+          label: 'Tenue comptable',
+          icon: 'scale',
+        },
+        {
+          id: 'ventes-facturation',
+          path: '/ventes-facturation',
+          label: 'Ventes & récouvrements',
+          icon: 'receipt',
+        },
+        {
+          id: 'tiers-plan-comptable',
+          path: '/tiers-plan-comptable',
+          label: 'Tiers & Lettrage',
+          icon: 'table',
+          queryParams: { tab: 'third-parties' },
+          defaultTab: true,
+        },
+        {
+          id: 'tresorerie-fiscalite',
+          path: '/tresorerie-fiscalite',
+          label: 'Trésorerie & Rapprochement',
+          icon: 'calculator',
+        },
+      ],
+    },
+    {
+      id: 'referentiels',
+      label: 'Référentiels',
+      items: [
+        {
+          id: 'plan-syscohada',
+          path: '/tiers-plan-comptable',
+          label: 'Plan SYSCOHADA',
+          icon: 'book-open',
+          queryParams: { tab: 'syscohada' },
+        },
+        {
+          id: 'packs',
+          path: '/gouvernance',
+          label: 'Packs',
+          icon: 'package',
+          queryParams: { tab: 'subscriptions', section: 'plans' },
+        },
+        {
+          id: 'organisations',
+          path: '/gouvernance',
+          label: 'Organisations',
+          icon: 'building-2',
+          queryParams: { tab: 'organizations' },
+          defaultTab: true,
+        },
+        {
+          id: 'abonnements',
+          path: '/gouvernance',
+          label: 'Abonnements',
+          icon: 'credit-card',
+          queryParams: { tab: 'subscriptions' },
+        },
+      ],
+    },
+    {
+      id: 'etats-financiers',
+      label: 'États financiers',
+      items: [
+        {
+          id: 'bilan-actif-passif',
+          path: '/etats-financiers',
+          label: 'Bilan actif et passif',
+          icon: 'landmark',
+          queryParams: { tab: 'bilan' },
+          children: [
+            {
+              id: 'bilan-enrichi-bceao',
+              path: '/analyse-risques',
+              label: 'Bilan enrichi et analyse BCEAO',
+              icon: 'shield-check',
+            },
+            {
+              id: 'compte-resultat',
+              path: '/etats-financiers',
+              label: 'Compte de résultat',
+              icon: 'bar-chart-3',
+              queryParams: { tab: 'cr' },
+              defaultTab: true,
+            },
+            {
+              id: 'flux-tresorerie',
+              path: '/etats-financiers',
+              label: 'Flux de trésorerie',
+              icon: 'git-branch',
+              queryParams: { tab: 'tft' },
+            },
+          ],
+        },
+        {
+          id: 'balance-generale',
+          path: '/balance-generale',
+          label: 'Balance générale',
+          icon: 'scale',
+        },
+        {
+          id: 'liasse-fiscale',
+          path: '/liasse-fiscale',
+          label: 'Liasse fiscale & certification',
+          icon: 'file-text',
+        },
+      ],
+    },
+    {
+      id: 'administration',
+      label: 'Administration',
+      items: [
+        {
+          id: 'utilisateurs',
+          path: '/gouvernance',
+          label: 'Utilisateurs',
+          icon: 'user-check',
+          queryParams: { tab: 'memberships' },
+        },
+        {
+          id: 'parametres',
+          path: '/parametres',
+          label: 'Paramètres',
+          icon: 'sliders-horizontal',
+        },
+      ],
+    },
   ];
 
   constructor() {
     this.isStandaloneLayout.set(App.isPublicUrl(this.router.url));
+    this.currentUrl.set(this.router.url);
     this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe((e) => {
@@ -100,8 +238,51 @@ export class App {
         this.notificationDropdownOpen.set(false);
         this.userMenuOpen.set(false);
         this.companyPickerOpen.set(false);
+        this.currentUrl.set(e.urlAfterRedirects || e.url);
         this.isStandaloneLayout.set(App.isPublicUrl(e.urlAfterRedirects) || App.isPublicUrl(e.url));
       });
+  }
+
+  toggleSubmenu(itemId: string, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.expandedSubmenus.update((map) => ({ ...map, [itemId]: !map[itemId] }));
+  }
+
+  isSubmenuExpanded(itemId: string): boolean {
+    return !!this.expandedSubmenus()[itemId];
+  }
+
+  isNavItemActive(item: NavItem): boolean {
+    const url = this.currentUrl();
+    const [rawPath, rawQuery = ''] = url.split('?');
+    const cleanPath = rawPath.split('#')[0];
+
+    if (cleanPath !== item.path && !cleanPath.startsWith(`${item.path}/`)) {
+      return false;
+    }
+
+    const params = new URLSearchParams(rawQuery);
+    if (!item.queryParams) {
+      return true;
+    }
+
+    const keys = Object.keys(item.queryParams);
+    const hasAnyQuery = rawQuery.length > 0;
+    if (!hasAnyQuery && item.defaultTab) {
+      return true;
+    }
+
+    // Distinguish items sharing the same tab (e.g. Packs with section=plans vs Abonnements without section)
+    if (item.id === 'abonnements' && params.get('section') === 'plans') {
+      return false;
+    }
+
+    return keys.every((k) => params.get(k) === item.queryParams![k]);
+  }
+
+  hasActiveChild(item: NavItem): boolean {
+    return !!item.children?.some((child) => this.isNavItemActive(child));
   }
 
   toggleSidebar(): void {

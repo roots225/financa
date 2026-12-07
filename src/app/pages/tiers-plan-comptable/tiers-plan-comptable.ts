@@ -1,7 +1,9 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Component, OnInit, PLATFORM_ID, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import {
   AccountClass,
   ApiError,
@@ -576,7 +578,16 @@ export class TiersPlanComptablePage implements OnInit {
     phone: '',
   };
 
+  private readonly route = inject(ActivatedRoute);
+
   constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const tab = params.get('tab') as ReferentielTab | null;
+      if (tab && (['third-parties', 'syscohada', 'vat-lettering'] as const).includes(tab)) {
+        this.activeTab.set(tab);
+      }
+    });
+
     effect(() => {
       const c = this.fin.activeCompany();
       if (c && this.isBrowser) {

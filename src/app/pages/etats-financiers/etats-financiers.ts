@@ -1,5 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { AuditApiService, ReportsApiService } from '../../core/api';
 import { FinanceService } from '../../core/finance.service';
 import { FORMAT_PIPES } from '../../core/format';
@@ -34,8 +36,18 @@ export class EtatsFinanciersPage {
   private readonly reportsApi = inject(ReportsApiService);
   private readonly auditApi = inject(AuditApiService);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
 
   readonly activeTab = signal<TabType>('cr');
+
+  constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const tab = params.get('tab') as TabType | null;
+      if (tab && (['cr', 'sig', 'tft', 'mensuel', 'bilan'] as const).includes(tab)) {
+        this.activeTab.set(tab);
+      }
+    });
+  }
 
   private readonly monthsComputed = computed(() => {
     const scale = this.fin.pnl.sales > 0 ? this.fin.pnl.sales / 70_000_000 : 1;
