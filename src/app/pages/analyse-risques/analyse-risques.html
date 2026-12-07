@@ -245,13 +245,13 @@
                     <td class="py-3 pl-5 pr-2">
                       <span
                         class="inline-block rounded px-2 py-0.5 tabular text-badge font-bold"
-                        [style.background-color]="rub.badgeBg"
-                        [style.color]="rub.badgeText"
+                        [style.background-color]="badgeBgFor(rub.color)"
+                        [style.color]="rub.color"
                       >
                         {{ rub.code }}
                       </span>
                     </td>
-                    <td class="py-3 px-2 font-bold" [style.color]="rub.titleColor">
+                    <td class="py-3 px-2 font-bold" [style.color]="rub.color">
                       <span class="inline-flex items-center gap-2">
                         <span class="text-[10px] leading-none opacity-80">
                           {{ isRubricExpanded(rub.id) ? '▼' : '▶' }}
@@ -281,14 +281,14 @@
                         (click)="togglePoste(poste.id, $event)"
                       >
                         <td class="py-2.5 pl-6 pr-2 tabular text-secondary font-medium">
-                          {{ poste.code }}
+                          {{ poste.num }}
                         </td>
                         <td class="py-2.5 pl-4 pr-2 text-on-surface-variant">
                           <span class="inline-flex items-center gap-1.5">
                             <span class="text-[9px] text-secondary/80">
                               {{ isPosteExpanded(poste.id) ? '▼' : '▶' }}
                             </span>
-                            <span>{{ poste.label }}</span>
+                            <span>{{ poste.lb }}</span>
                           </span>
                         </td>
                         <td class="py-2 px-3 text-right">
@@ -296,12 +296,12 @@
                             <input
                               type="number"
                               class="w-28 rounded-md border border-outline-variant/70 bg-white px-2.5 py-1 text-right tabular text-body-sm font-medium text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
-                              [ngModel]="poste.gross"
+                              [ngModel]="poste.brut"
                               (ngModelChange)="updatePosteGross(poste.id, $event)"
                               (click)="$event.stopPropagation()"
                             />
                           } @else {
-                            <span class="tabular text-on-surface-variant">{{ fmtFcfaOrDash(poste.gross) }}</span>
+                            <span class="tabular text-on-surface-variant">{{ fmtFcfaOrDash(poste.brut) }}</span>
                           }
                         </td>
                         <td class="py-2 px-3 text-right">
@@ -309,15 +309,15 @@
                             <input
                               type="number"
                               class="w-28 rounded-md border border-outline-variant/70 bg-white px-2.5 py-1 text-right tabular text-body-sm font-medium text-red-600 focus:border-red-400 focus:outline-none focus:ring-2 focus:ring-red-100"
-                              [ngModel]="poste.amort"
+                              [ngModel]="poste.amor"
                               (ngModelChange)="updatePosteAmort(poste.id, $event)"
                               (click)="$event.stopPropagation()"
                             />
                           } @else {
-                            <span class="tabular text-red-600">{{ fmtAmortOrDash(poste.amort) }}</span>
+                            <span class="tabular text-red-600">{{ fmtAmortOrDash(poste.amor) }}</span>
                           }
                         </td>
-                        <td class="py-2.5 px-3 text-right tabular font-bold" [class]="poste.net < 0 ? 'text-primary' : poste.net > 0 ? 'text-primary' : 'text-secondary'">
+                        <td class="py-2.5 px-3 text-right tabular font-bold" [class]="poste.net !== 0 ? 'text-primary' : 'text-secondary'">
                           {{ fmtFcfaOrDash(poste.net) }}
                         </td>
                         <td class="py-2.5 pl-2 pr-5 text-right tabular text-secondary">
@@ -325,49 +325,64 @@
                         </td>
                       </tr>
 
-                      <!-- Sous-comptes & écritures du poste -->
+                      <!-- Sous-comptes & écritures du poste (API enriched-analysis) -->
                       @if (isPosteExpanded(poste.id)) {
                         <tr class="bg-surface-container-low/45">
                           <td colspan="6" class="py-2.5 pl-12 pr-6">
-                            @if (poste.subAccounts.length === 0) {
+                            @if (poste.accounts.length === 0 && poste.ecritures.length === 0) {
                               <p class="text-xs italic text-secondary">
-                                Aucun sous-compte mouvementé sur ce poste pour l'exercice actif.
+                                Aucun sous-compte ni écriture mouvementé sur ce poste pour l'exercice actif.
                               </p>
                             } @else {
-                              <div class="flex flex-col gap-1.5">
-                                <div class="text-[11px] font-bold tracking-wider text-secondary uppercase">
-                                  Sous-comptes SYSCOHADA ({{ poste.subAccounts.length }})
-                                </div>
-                                @for (sub of poste.subAccounts; track sub.code) {
-                                  <div class="flex flex-col gap-1 rounded-lg border border-outline-variant/30 bg-white px-3 py-2">
-                                    <div class="flex items-center justify-between gap-3 text-xs">
-                                      <div class="flex items-center gap-2">
-                                        <span class="rounded bg-surface-container px-1.5 py-0.5 tabular font-bold text-on-surface">{{ sub.code }}</span>
-                                        <span class="font-medium text-on-surface">{{ sub.label }}</span>
-                                        @if (sub.isAmort) {
-                                          <span class="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-600">Amort.</span>
-                                        }
-                                      </div>
-                                      <span class="tabular font-bold" [class]="sub.amount < 0 ? 'text-red-600' : 'text-on-surface'">
-                                        {{ sub.amount | fcfa }} FCFA
-                                      </span>
+                              <div class="flex flex-col gap-2.5">
+                                @if (poste.accounts.length > 0) {
+                                  <div class="flex flex-col gap-1.5">
+                                    <div class="text-[11px] font-bold tracking-wider text-secondary uppercase">
+                                      Sous-comptes SYSCOHADA ({{ poste.accounts.length }})
                                     </div>
-                                    @let entries = entriesForAccount(sub.code);
-                                    @if (entries.length > 0) {
-                                      <div class="mt-1 border-t border-outline-variant/20 pt-1 flex flex-col gap-0.5">
-                                        @for (e of entries; track e.entry + e.label) {
-                                          <div class="flex items-center justify-between gap-2 text-[11px] text-secondary">
-                                            <span class="truncate">
-                                              <span class="tabular font-semibold text-on-surface-variant">{{ e.date | shortDate }}</span>
-                                              · {{ e.entry }} · {{ e.label }}
-                                            </span>
-                                            <span class="tabular shrink-0 font-medium text-on-surface">
-                                              {{ (e.debit > 0 ? e.debit : e.credit) | fcfa }} FCFA
-                                            </span>
-                                          </div>
-                                        }
+                                    @for (acc of poste.accounts; track acc.code + acc.label) {
+                                      <div class="flex items-center justify-between gap-3 rounded-lg border border-outline-variant/30 bg-white px-3 py-2 text-xs">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                          <span class="rounded bg-surface-container px-1.5 py-0.5 tabular font-bold text-on-surface shrink-0">{{ acc.code }}</span>
+                                          <span class="truncate font-medium text-on-surface">{{ acc.label }}</span>
+                                        </div>
+                                        <span class="tabular shrink-0 font-bold" [class]="acc.net < 0 ? 'text-red-600' : 'text-on-surface'">
+                                          {{ acc.net | fcfa }} FCFA
+                                        </span>
                                       </div>
                                     }
+                                  </div>
+                                }
+
+                                @if (poste.ecritures.length > 0) {
+                                  <div class="flex flex-col gap-1">
+                                    <div class="text-[11px] font-bold tracking-wider text-secondary uppercase">
+                                      Écritures comptables ({{ poste.ecritures.length }})
+                                    </div>
+                                    <div class="rounded-lg border border-outline-variant/30 bg-white divide-y divide-outline-variant/20">
+                                      @for (e of poste.ecritures; track $index) {
+                                        <div class="flex items-center justify-between gap-3 px-3 py-1.5 text-[11px] text-secondary">
+                                          <span class="truncate">
+                                            @if (e.date) {
+                                              <span class="tabular font-semibold text-on-surface-variant">{{ e.date }}</span>
+                                              <span class="mx-1">·</span>
+                                            }
+                                            @if (e.entry) {
+                                              <span class="font-semibold text-on-surface-variant">{{ e.entry }}</span>
+                                              <span class="mx-1">·</span>
+                                            }
+                                            @if (e.account) {
+                                              <span class="tabular text-primary font-semibold">{{ e.account }}</span>
+                                              <span class="mx-1">·</span>
+                                            }
+                                            {{ e.label }}
+                                          </span>
+                                          <span class="tabular shrink-0 font-bold text-on-surface">
+                                            {{ e.amount | fcfa }} FCFA
+                                          </span>
+                                        </div>
+                                      }
+                                    </div>
                                   </div>
                                 }
                               </div>
@@ -408,13 +423,13 @@
                     <td class="py-3 pl-5 pr-2">
                       <span
                         class="inline-block rounded px-2 py-0.5 tabular text-badge font-bold"
-                        [style.background-color]="rub.badgeBg"
-                        [style.color]="rub.badgeText"
+                        [style.background-color]="badgeBgFor(rub.color)"
+                        [style.color]="rub.color"
                       >
                         {{ rub.code }}
                       </span>
                     </td>
-                    <td class="py-3 px-2 font-bold" [style.color]="rub.titleColor">
+                    <td class="py-3 px-2 font-bold" [style.color]="rub.color">
                       <span class="inline-flex items-center gap-2">
                         <span class="text-[10px] leading-none opacity-80">
                           {{ isRubricExpanded(rub.id) ? '▼' : '▶' }}
@@ -424,7 +439,7 @@
                     </td>
                     <td class="py-3 px-3"></td>
                     <td class="py-3 px-3"></td>
-                    <td class="py-3 px-3 text-right tabular font-extrabold" [style.color]="rub.net !== 0 ? rub.titleColor : '#64748b'">
+                    <td class="py-3 px-3 text-right tabular font-extrabold" [style.color]="rub.net !== 0 ? rub.color : '#64748b'">
                       {{ fmtFcfaOrDash(rub.net) }}
                     </td>
                     <td class="py-3 pl-2 pr-5 text-right tabular text-secondary">
@@ -440,14 +455,14 @@
                         (click)="togglePoste(poste.id, $event)"
                       >
                         <td class="py-2.5 pl-6 pr-2 tabular text-secondary font-medium">
-                          {{ poste.code }}
+                          {{ poste.num }}
                         </td>
                         <td class="py-2.5 pl-4 pr-2 text-on-surface-variant">
                           <span class="inline-flex items-center gap-1.5">
                             <span class="text-[9px] text-secondary/80">
                               {{ isPosteExpanded(poste.id) ? '▼' : '▶' }}
                             </span>
-                            <span>{{ poste.label }}</span>
+                            <span>{{ poste.lb }}</span>
                           </span>
                         </td>
                         <td class="py-2 px-3"></td>
@@ -470,46 +485,64 @@
                         </td>
                       </tr>
 
-                      <!-- Sous-comptes & écritures du poste Passif -->
+                      <!-- Sous-comptes & écritures du poste Passif (API enriched-analysis) -->
                       @if (isPosteExpanded(poste.id)) {
                         <tr class="bg-surface-container-low/45">
                           <td colspan="6" class="py-2.5 pl-12 pr-6">
-                            @if (poste.subAccounts.length === 0) {
+                            @if (poste.accounts.length === 0 && poste.ecritures.length === 0) {
                               <p class="text-xs italic text-secondary">
-                                Aucun sous-compte mouvementé sur ce poste pour l'exercice actif.
+                                Aucun sous-compte ni écriture mouvementé sur ce poste pour l'exercice actif.
                               </p>
                             } @else {
-                              <div class="flex flex-col gap-1.5">
-                                <div class="text-[11px] font-bold tracking-wider text-secondary uppercase">
-                                  Sous-comptes SYSCOHADA ({{ poste.subAccounts.length }})
-                                </div>
-                                @for (sub of poste.subAccounts; track sub.code) {
-                                  <div class="flex flex-col gap-1 rounded-lg border border-outline-variant/30 bg-white px-3 py-2">
-                                    <div class="flex items-center justify-between gap-3 text-xs">
-                                      <div class="flex items-center gap-2">
-                                        <span class="rounded bg-surface-container px-1.5 py-0.5 tabular font-bold text-on-surface">{{ sub.code }}</span>
-                                        <span class="font-medium text-on-surface">{{ sub.label }}</span>
-                                      </div>
-                                      <span class="tabular font-bold text-on-surface">
-                                        {{ sub.amount | fcfa }} FCFA
-                                      </span>
+                              <div class="flex flex-col gap-2.5">
+                                @if (poste.accounts.length > 0) {
+                                  <div class="flex flex-col gap-1.5">
+                                    <div class="text-[11px] font-bold tracking-wider text-secondary uppercase">
+                                      Sous-comptes SYSCOHADA ({{ poste.accounts.length }})
                                     </div>
-                                    @let entries = entriesForAccount(sub.code);
-                                    @if (entries.length > 0) {
-                                      <div class="mt-1 border-t border-outline-variant/20 pt-1 flex flex-col gap-0.5">
-                                        @for (e of entries; track e.entry + e.label) {
-                                          <div class="flex items-center justify-between gap-2 text-[11px] text-secondary">
-                                            <span class="truncate">
-                                              <span class="tabular font-semibold text-on-surface-variant">{{ e.date | shortDate }}</span>
-                                              · {{ e.entry }} · {{ e.label }}
-                                            </span>
-                                            <span class="tabular shrink-0 font-medium text-on-surface">
-                                              {{ (e.credit > 0 ? e.credit : e.debit) | fcfa }} FCFA
-                                            </span>
-                                          </div>
-                                        }
+                                    @for (acc of poste.accounts; track acc.code + acc.label) {
+                                      <div class="flex items-center justify-between gap-3 rounded-lg border border-outline-variant/30 bg-white px-3 py-2 text-xs">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                          <span class="rounded bg-surface-container px-1.5 py-0.5 tabular font-bold text-on-surface shrink-0">{{ acc.code }}</span>
+                                          <span class="truncate font-medium text-on-surface">{{ acc.label }}</span>
+                                        </div>
+                                        <span class="tabular shrink-0 font-bold text-on-surface">
+                                          {{ acc.net | fcfa }} FCFA
+                                        </span>
                                       </div>
                                     }
+                                  </div>
+                                }
+
+                                @if (poste.ecritures.length > 0) {
+                                  <div class="flex flex-col gap-1">
+                                    <div class="text-[11px] font-bold tracking-wider text-secondary uppercase">
+                                      Écritures comptables ({{ poste.ecritures.length }})
+                                    </div>
+                                    <div class="rounded-lg border border-outline-variant/30 bg-white divide-y divide-outline-variant/20">
+                                      @for (e of poste.ecritures; track $index) {
+                                        <div class="flex items-center justify-between gap-3 px-3 py-1.5 text-[11px] text-secondary">
+                                          <span class="truncate">
+                                            @if (e.date) {
+                                              <span class="tabular font-semibold text-on-surface-variant">{{ e.date }}</span>
+                                              <span class="mx-1">·</span>
+                                            }
+                                            @if (e.entry) {
+                                              <span class="font-semibold text-on-surface-variant">{{ e.entry }}</span>
+                                              <span class="mx-1">·</span>
+                                            }
+                                            @if (e.account) {
+                                              <span class="tabular text-primary font-semibold">{{ e.account }}</span>
+                                              <span class="mx-1">·</span>
+                                            }
+                                            {{ e.label }}
+                                          </span>
+                                          <span class="tabular shrink-0 font-bold text-on-surface">
+                                            {{ e.amount | fcfa }} FCFA
+                                          </span>
+                                        </div>
+                                      }
+                                    </div>
                                   </div>
                                 }
                               </div>
@@ -581,13 +614,13 @@
                   <div
                     class="h-full rounded-full transition-all duration-300"
                     [style.width.%]="barWidthPct(rub.net, maxStructureValue())"
-                    [style.background-color]="rub.barColor"
+                    [style.background-color]="rub.color"
                   ></div>
                 </div>
 
                 <span
                   class="tabular text-right text-body-sm font-bold"
-                  [style.color]="rub.barColor"
+                  [style.color]="rub.color"
                 >
                   {{ fmtMillionsCompact(rub.net) }}
                 </span>
@@ -607,9 +640,9 @@
               @for (poste of selectedRubricPostes(); track poste.id) {
                 <div class="flex flex-col gap-1.5">
                   <div class="flex items-baseline justify-between gap-2 text-body-sm">
-                    <span class="truncate text-on-surface-variant" [title]="poste.code + ' ' + poste.label">
-                      <span class="tabular font-semibold text-secondary mr-1">{{ poste.code }}</span>
-                      {{ poste.label }}
+                    <span class="truncate text-on-surface-variant" [title]="poste.num + ' ' + poste.lb">
+                      <span class="tabular font-semibold text-secondary mr-1">{{ poste.num }}</span>
+                      {{ poste.lb }}
                     </span>
                     <span
                       class="tabular shrink-0 font-bold"

@@ -8,20 +8,13 @@ import { FORMAT_PIPES } from '../../core/format';
 import { LucideIconComponent } from '../../core/lucide-icon.component';
 import { ToastService } from '../../core/toast.service';
 import {
-  ACTIF_RUBRICS,
-  ALL_RUBRICS,
-  BILAN_POSTES,
-  BilanRubricDef,
   BilanSide,
   ComputedPoste,
   ComputedRubric,
-  FALLBACK_TRIAL_BALANCE,
-  PASSIF_RUBRICS,
-  RawTrialRow,
-  SubAccountItem,
-  extractPnlFromTrial,
-  matchesPrefix,
-  parseTrialBalancePayload,
+  EnrichedBilanPayload,
+  EnrichedBilanRubric,
+  FALLBACK_ENRICHED_BILAN,
+  parseEnrichedAnalysisPayload,
 } from './bilan-bceao.model';
 
 export type ActiveTab = 'bilan' | 'analyse';
@@ -57,14 +50,6 @@ export interface CascadeBar {
   readonly valueColor: string;
 }
 
-export interface SubEntryPreview {
-  readonly date: string;
-  readonly entry: string;
-  readonly label: string;
-  readonly debit: number;
-  readonly credit: number;
-}
-
 @Component({
   selector: 'app-analyse-risques',
   standalone: true,
@@ -81,18 +66,18 @@ export class AnalyseRisquesPage {
   protected readonly activeTab = signal<ActiveTab>('bilan');
   protected readonly bilanFilter = signal<BilanFilter>('both');
   protected readonly structureSide = signal<BilanSide>('actif');
-  protected readonly selectedRubricId = signal<string>('immo-corp');
+  protected readonly selectedRubricId = signal<string>('ai-corp');
   protected readonly simulationMode = signal<boolean>(false);
 
   // Expanded rubriques & postes
   protected readonly expandedRubrics = signal<ReadonlySet<string>>(new Set<string>());
   protected readonly expandedPostes = signal<ReadonlySet<string>>(new Set<string>());
 
-  // Trial balance source rows (hydrated from API with fallback)
-  protected readonly trialRows = signal<readonly RawTrialRow[]>(FALLBACK_TRIAL_BALANCE);
+  // Enriched Analysis API payload
+  protected readonly enrichedData = signal<EnrichedBilanPayload>(FALLBACK_ENRICHED_BILAN);
   protected readonly isLoading = signal<boolean>(false);
 
-  // Simulation overrides keyed by poste id
+  // Simulation overrides keyed by sub id (e.g. 'a224', 'p101')
   protected readonly simOverrides = signal<Record<string, SimOverride>>({});
 
   // ---------- Vision Banquier (Retraitements) inputs ----------
@@ -103,168 +88,91 @@ export class AnalyseRisquesPage {
   protected readonly dividendes = signal<number>(0);
 
   constructor() {
+    // Hydrate immediately if FinanceService already fetched enriched-analysis
+    effect(() => {
+      const cached = this.fin.enrichedAnalysisReport();
+      const parsed = parseEnrichedAnalysisPayload(cached);
+      if (parsed) {
+        this.enrichedData.set(parsed);
+      }
+    });
+
+    // Fetch fresh /api/reports/enriched-analysis/ whenever company or fiscal year changes
     if (this.isBrowser) {
       effect(() => {
         const company = this.fin.activeCompany();
         const fy = this.fin.activeFiscalYear();
         if (company?.id) {
-          this.loadTrialBalance(company.id, fy?.id);
+          this.simOverrides.set({});
+          this.loadEnrichedAnalysis(company.id, fy?.id);
         }
       });
     }
   }
 
-  private loadTrialBalance(companyId: string, fiscalYearId?: string): void {
+  private loadEnrichedAnalysis(companyId: string, fiscalYearId?: string): void {
     this.isLoading.set(true);
+    const params: Record<string, string> = { company_id: companyId };
+    if (fiscalYearId) {
+      params['fiscal_year_id'] = fiscalYearId;
+    }
+
     this.reportsApi
-      .trialBalanceRetrieve({ company_id: companyId, fiscal_year: fiscalYearId ?? null })
+      .enrichedAnalysisRetrieve(params)
       .pipe(catchError(() => of(null)))
       .subscribe((res) => {
         this.isLoading.set(false);
-        if (res) {
-          const parsed = parseTrialBalancePayload(res);
-          if (parsed.length > 0) {
-            this.trialRows.set(parsed);
+        const parsed = parseEnrichedAnalysisPayload(res);
+        if (parsed) {
+          this.enrichedData.set(parsed);
+          // Ensure selectedRubricId points to a valid rubric
+          const allIds = [...parsed.actif, ...parsed.passif].map((r) => r.id);
+          if (!allIds.includes(this.selectedRubricId()) && allIds.length > 0) {
+            const firstNonZero = parsed.actif.find((r) =>
+              r.subs.some((s) => s.net !== 0 || s.brut !== 0),
+            );
+            this.selectedRubricId.set(firstNonZero?.id ?? parsed.actif[0]?.id ?? allIds[0]);
           }
         }
       });
   }
 
-  // ---------- P&L Metrics from Trial Balance ----------
-  protected readonly pnlMetrics = computed(() => extractPnlFromTrial(this.trialRows()));
-
   // ---------- Computed Balance Sheet Tree ----------
-  private readonly rawPosteMap = computed(() => {
-    const rows = this.trialRows();
+  private computeRubrics(
+    rubrics: readonly EnrichedBilanRubric[],
+    totalSide: number,
+  ): ComputedRubric[] {
     const overrides = this.simOverrides();
-    const pnl = this.pnlMetrics();
-
-    const result = new Map<string, { gross: number; amort: number; net: number; subAccounts: SubAccountItem[] }>();
-
-    for (const def of BILAN_POSTES) {
-      let gross = 0;
-      let amort = 0;
-      const subAccounts: SubAccountItem[] = [];
-
-      if (def.isNetIncome) {
-        // Look for explicit 131/139 balance first, else compute from Cl 7 - Cl 6 - Cl 8
-        let explicit13 = 0;
-        for (const r of rows) {
-          if (matchesPrefix(r.code, def.accountPrefixes)) {
-            const val = r.closingCredit - r.closingDebit;
-            explicit13 += val;
-            if (val !== 0) {
-              subAccounts.push({
-                code: r.code,
-                label: r.label,
-                debit: r.closingDebit,
-                credit: r.closingCredit,
-                amount: val,
-              });
-            }
-          }
-        }
-        gross = explicit13 !== 0 ? explicit13 : pnl.netIncome;
-        if (subAccounts.length === 0 && gross !== 0) {
-          subAccounts.push({
-            code: '131',
-            label: 'Résultat net calculé (Produits Cl. 7 − Charges Cl. 6 & 8)',
-            debit: 0,
-            credit: Math.max(0, gross),
-            amount: gross,
-          });
-        }
-      } else {
-        for (const r of rows) {
-          const isAmortMatch = def.amortPrefixes && matchesPrefix(r.code, def.amortPrefixes);
-          if (isAmortMatch) {
-            const val = r.closingCredit - r.closingDebit;
-            amort += val;
-            if (val !== 0 || r.movementDebit !== 0 || r.movementCredit !== 0) {
-              subAccounts.push({
-                code: r.code,
-                label: r.label,
-                debit: r.closingDebit,
-                credit: r.closingCredit,
-                amount: -val,
-                isAmort: true,
-              });
-            }
-            continue;
-          }
-
-          if (matchesPrefix(r.code, def.accountPrefixes)) {
-            if (def.side === 'actif') {
-              const val = def.balanceSide === 'debit'
-                ? Math.max(0, r.closingDebit - r.closingCredit)
-                : r.closingDebit - r.closingCredit;
-              gross += val;
-              if (val !== 0 || (r.closingDebit === 0 && r.closingCredit === 0 && (r.movementDebit > 0 || r.movementCredit > 0) && def.balanceSide !== 'debit')) {
-                if (val !== 0) {
-                  subAccounts.push({
-                    code: r.code,
-                    label: r.label,
-                    debit: r.closingDebit,
-                    credit: r.closingCredit,
-                    amount: val,
-                  });
-                }
-              }
-            } else {
-              const val = def.balanceSide === 'credit'
-                ? Math.max(0, r.closingCredit - r.closingDebit)
-                : r.closingCredit - r.closingDebit;
-              gross += val;
-              if (val !== 0) {
-                subAccounts.push({
-                  code: r.code,
-                  label: r.label,
-                  debit: r.closingDebit,
-                  credit: r.closingCredit,
-                  amount: val,
-                });
-              }
-            }
-          }
-        }
-      }
-
-      const ov = overrides[def.id];
-      const finalGross = ov?.gross !== undefined ? ov.gross : gross;
-      const finalAmort = ov?.amort !== undefined ? ov.amort : amort;
-      const finalNet = def.side === 'actif' ? finalGross - finalAmort : finalGross;
-
-      result.set(def.id, {
-        gross: finalGross,
-        amort: finalAmort,
-        net: finalNet,
-        subAccounts,
-      });
-    }
-
-    return result;
-  });
-
-  private buildRubrics(defs: readonly BilanRubricDef[], totalSide: number): ComputedRubric[] {
-    const map = this.rawPosteMap();
-    return defs.map((rub) => {
-      const posteDefs = BILAN_POSTES.filter((p) => p.rubricId === rub.id);
-      const postes: ComputedPoste[] = posteDefs.map((p) => {
-        const vals = map.get(p.id) ?? { gross: 0, amort: 0, net: 0, subAccounts: [] };
+    return rubrics.map((rub) => {
+      const postes: ComputedPoste[] = rub.subs.map((sub) => {
+        const ov = overrides[sub.id];
+        const brut = ov?.gross !== undefined ? ov.gross : sub.brut;
+        const amor = rub.side === 'actif' ? (ov?.amort !== undefined ? ov.amort : sub.amor) : 0;
+        const net =
+          rub.side === 'actif'
+            ? ov?.gross !== undefined || ov?.amort !== undefined
+              ? brut - amor
+              : sub.net
+            : brut;
         return {
-          ...p,
-          gross: vals.gross,
-          amort: vals.amort,
-          net: vals.net,
-          pct: totalSide > 0 ? (vals.net / totalSide) * 100 : 0,
-          subAccounts: vals.subAccounts,
+          ...sub,
+          side: rub.side,
+          rubricId: rub.id,
+          brut,
+          amor,
+          net,
+          pct: totalSide > 0 ? (net / totalSide) * 100 : 0,
         };
       });
-      const gross = postes.reduce((s, p) => s + p.gross, 0);
-      const amort = postes.reduce((s, p) => s + p.amort, 0);
+      const gross = postes.reduce((s, p) => s + p.brut, 0);
+      const amort = postes.reduce((s, p) => s + p.amor, 0);
       const net = postes.reduce((s, p) => s + p.net, 0);
       return {
-        ...rub,
+        id: rub.id,
+        code: rub.num,
+        label: rub.lb,
+        color: rub.color,
+        side: rub.side,
         gross,
         amort,
         net,
@@ -275,27 +183,58 @@ export class AnalyseRisquesPage {
   }
 
   protected readonly totalActifGross = computed(() => {
-    const map = this.rawPosteMap();
-    return BILAN_POSTES.filter((p) => p.side === 'actif').reduce(
-      (s, p) => s + (map.get(p.id)?.gross ?? 0),
+    const overrides = this.simOverrides();
+    return this.enrichedData().actif.reduce(
+      (sum, rub) =>
+        sum +
+        rub.subs.reduce((s, sub) => {
+          const ov = overrides[sub.id];
+          return s + (ov?.gross !== undefined ? ov.gross : sub.brut);
+        }, 0),
       0,
     );
   });
 
   protected readonly totalActifAmort = computed(() => {
-    const map = this.rawPosteMap();
-    return BILAN_POSTES.filter((p) => p.side === 'actif').reduce(
-      (s, p) => s + (map.get(p.id)?.amort ?? 0),
+    const overrides = this.simOverrides();
+    return this.enrichedData().actif.reduce(
+      (sum, rub) =>
+        sum +
+        rub.subs.reduce((s, sub) => {
+          const ov = overrides[sub.id];
+          return s + (ov?.amort !== undefined ? ov.amort : sub.amor);
+        }, 0),
       0,
     );
   });
 
-  protected readonly totalActifNet = computed(() => this.totalActifGross() - this.totalActifAmort());
+  protected readonly totalActifNet = computed(() => {
+    const overrides = this.simOverrides();
+    return this.enrichedData().actif.reduce(
+      (sum, rub) =>
+        sum +
+        rub.subs.reduce((s, sub) => {
+          const ov = overrides[sub.id];
+          if (ov?.gross !== undefined || ov?.amort !== undefined) {
+            const brut = ov.gross !== undefined ? ov.gross : sub.brut;
+            const amor = ov.amort !== undefined ? ov.amort : sub.amor;
+            return s + (brut - amor);
+          }
+          return s + sub.net;
+        }, 0),
+      0,
+    );
+  });
 
   protected readonly totalPassif = computed(() => {
-    const map = this.rawPosteMap();
-    return BILAN_POSTES.filter((p) => p.side === 'passif').reduce(
-      (s, p) => s + (map.get(p.id)?.net ?? 0),
+    const overrides = this.simOverrides();
+    return this.enrichedData().passif.reduce(
+      (sum, rub) =>
+        sum +
+        rub.subs.reduce((s, sub) => {
+          const ov = overrides[sub.id];
+          return s + (ov?.gross !== undefined ? ov.gross : sub.net);
+        }, 0),
       0,
     );
   });
@@ -304,11 +243,11 @@ export class AnalyseRisquesPage {
   protected readonly isBalanced = computed(() => Math.abs(this.balanceGap()) < 1);
 
   protected readonly actifRubrics = computed(() =>
-    this.buildRubrics(ACTIF_RUBRICS, this.totalActifNet()),
+    this.computeRubrics(this.enrichedData().actif, this.totalActifNet()),
   );
 
   protected readonly passifRubrics = computed(() =>
-    this.buildRubrics(PASSIF_RUBRICS, this.totalPassif()),
+    this.computeRubrics(this.enrichedData().passif, this.totalPassif()),
   );
 
   protected readonly hasOverrides = computed(() => Object.keys(this.simOverrides()).length > 0);
@@ -316,61 +255,61 @@ export class AnalyseRisquesPage {
   // ---------- High-level Aggregates ----------
   protected readonly actifImmobiliseNet = computed(() =>
     this.actifRubrics()
-      .filter((r) => r.group === 'immo')
+      .filter((r) => r.id.startsWith('ai-'))
       .reduce((s, r) => s + r.net, 0),
   );
 
   protected readonly actifImmobiliseBrut = computed(() =>
     this.actifRubrics()
-      .filter((r) => r.group === 'immo')
+      .filter((r) => r.id.startsWith('ai-'))
       .reduce((s, r) => s + r.gross, 0),
   );
 
   protected readonly actifImmobiliseAmort = computed(() =>
     this.actifRubrics()
-      .filter((r) => r.group === 'immo')
+      .filter((r) => r.id.startsWith('ai-'))
       .reduce((s, r) => s + r.amort, 0),
   );
 
   protected readonly actifCirculantNet = computed(() =>
     this.actifRubrics()
-      .filter((r) => r.group === 'circulant')
+      .filter((r) => r.id.startsWith('ac-'))
       .reduce((s, r) => s + r.net, 0),
   );
 
   protected readonly tresorerieActif = computed(() =>
     this.actifRubrics()
-      .filter((r) => r.group === 'treso_actif')
+      .filter((r) => r.id.startsWith('tre-'))
       .reduce((s, r) => s + r.net, 0),
   );
 
   protected readonly capitauxPropres = computed(() =>
     this.passifRubrics()
-      .filter((r) => r.group === 'cp')
+      .filter((r) => r.id === 'fp-cap')
       .reduce((s, r) => s + r.net, 0),
   );
 
   protected readonly provisions = computed(() =>
     this.passifRubrics()
-      .filter((r) => r.group === 'provisions')
+      .filter((r) => r.id === 'fp-prov')
       .reduce((s, r) => s + r.net, 0),
   );
 
   protected readonly dettesFinancieres = computed(() =>
     this.passifRubrics()
-      .filter((r) => r.group === 'dettes_fin')
+      .filter((r) => r.id === 'det-fin')
       .reduce((s, r) => s + r.net, 0),
   );
 
   protected readonly dettesCirculantes = computed(() =>
     this.passifRubrics()
-      .filter((r) => r.group === 'dettes_circ')
+      .filter((r) => r.id === 'det-court')
       .reduce((s, r) => s + r.net, 0),
   );
 
   protected readonly tresoreriePassif = computed(() =>
     this.passifRubrics()
-      .filter((r) => r.group === 'treso_passif')
+      .filter((r) => r.id === 'tre-pass')
       .reduce((s, r) => s + r.net, 0),
   );
 
@@ -403,7 +342,7 @@ export class AnalyseRisquesPage {
   protected readonly selectedRubricPostes = computed(() => {
     const rub = this.selectedRubric();
     if (!rub) return [];
-    const nonZero = rub.postes.filter((p) => p.net !== 0 || p.gross !== 0 || p.amort !== 0);
+    const nonZero = rub.postes.filter((p) => p.net !== 0 || p.brut !== 0 || p.amor !== 0);
     return nonZero.length > 0 ? nonZero : rub.postes;
   });
 
@@ -413,8 +352,12 @@ export class AnalyseRisquesPage {
   });
 
   // ---------- TAB 2: Équilibre financier, Ratios BCEAO & Bilan Retraité ----------
-  private posteNet(id: string): number {
-    return this.rawPosteMap().get(id)?.net ?? 0;
+  private findSubNet(subId: string): number {
+    for (const rub of [...this.actifRubrics(), ...this.passifRubrics()]) {
+      const found = rub.postes.find((p) => p.id === subId);
+      if (found) return found.net;
+    }
+    return 0;
   }
 
   protected readonly fondsRoulement = computed(
@@ -426,9 +369,9 @@ export class AnalyseRisquesPage {
   );
 
   protected readonly bfrExploitation = computed(() => {
-    const stocks = this.posteNet('p-31') + this.posteNet('p-32-38');
-    const clients = this.posteNet('p-411');
-    const fournisseurs = this.posteNet('p-401');
+    const stocks = this.actifRubrics().find((r) => r.id === 'ac-stock')?.net ?? 0;
+    const clients = this.findSubNet('a411');
+    const fournisseurs = this.findSubNet('p401');
     return stocks + clients - fournisseurs;
   });
 
@@ -452,7 +395,7 @@ export class AnalyseRisquesPage {
 
   protected readonly liquiditeReduite = computed(() => {
     const denom = this.passifCirculantEtTreso();
-    const creances = this.actifRubrics().find((r) => r.id === 'creances')?.net ?? 0;
+    const creances = this.actifRubrics().find((r) => r.id === 'ac-crean')?.net ?? 0;
     return denom > 0 ? (creances + this.tresorerieActif()) / denom : 0;
   });
 
@@ -461,16 +404,23 @@ export class AnalyseRisquesPage {
     return denom > 0 ? this.tresorerieActif() / denom : 0;
   });
 
-  protected readonly netIncome = computed(() => this.posteNet('p-131'));
+  protected readonly crRef = computed(() => this.enrichedData().crReference);
 
-  protected readonly revenue = computed(() => {
-    const trialRev = this.pnlMetrics().revenue;
-    return trialRev > 0 ? trialRev : this.fin.pnl.sales;
+  protected readonly netIncome = computed(() => {
+    const fromBilan = this.findSubNet('p131');
+    return fromBilan !== 0 || this.simOverrides()['p131'] !== undefined
+      ? fromBilan
+      : this.crRef().rn;
   });
 
+  protected readonly revenue = computed(() => this.crRef().ca);
+
   protected readonly caf = computed(() => {
-    const dot = this.pnlMetrics().dotations;
-    return this.netIncome() + dot;
+    const ref = this.crRef();
+    if (this.simOverrides()['p131'] === undefined && ref.cf !== 0) {
+      return ref.cf;
+    }
+    return this.netIncome() + ref.dot;
   });
 
   protected readonly capaciteRemboursement = computed(() => {
@@ -502,16 +452,19 @@ export class AnalyseRisquesPage {
     const tn = this.tresorerieNette() / 1e6;
 
     const afterBfre = fr - bfre;
-    const maxVal = Math.max(1, rs, fr, tn, afterBfre, Math.abs(rs), Math.abs(fr), Math.abs(tn));
+    const maxVal = Math.max(0.01, rs, fr, tn, afterBfre, Math.abs(rs), Math.abs(fr), Math.abs(tn));
 
-    const pct = (v: number) => Math.max(0, Math.min(100, (v / maxVal) * 100));
+    const hasAnyValue =
+      rs !== 0 || immo !== 0 || fr !== 0 || bfre !== 0 || bfrhe !== 0 || tn !== 0;
+
+    const pct = (v: number) => (hasAnyValue ? Math.max(0, Math.min(100, (v / maxVal) * 100)) : 0);
     const fmtM = (v: number, forceSign = false) => {
       const formatted = Math.abs(v).toLocaleString('fr-FR', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       });
       if (v < 0) return `-${formatted} M`;
-      return forceSign ? `+${formatted} M` : `${formatted} M`;
+      return forceSign && v > 0 ? `+${formatted} M` : `${formatted} M`;
     };
 
     const immoImpact = -immo;
@@ -532,10 +485,10 @@ export class AnalyseRisquesPage {
         label: 'Actif immobilisé net',
         bold: false,
         startPct: pct(Math.min(rs, fr)),
-        widthPct: Math.max(2, pct(Math.abs(immo))),
+        widthPct: immo !== 0 ? Math.max(2, pct(Math.abs(immo))) : 0,
         color: '#ef4444',
         valueLabel: fmtM(immoImpact),
-        valueColor: '#dc2626',
+        valueColor: immo !== 0 ? '#dc2626' : '#64748b',
       },
       {
         label: 'Fonds de roulement (FR)',
@@ -550,19 +503,19 @@ export class AnalyseRisquesPage {
         label: "BFR d'exploitation (Stocks + Clients − Fourn.)",
         bold: false,
         startPct: pct(Math.min(fr, afterBfre)),
-        widthPct: Math.max(2, pct(Math.abs(bfre))),
+        widthPct: bfre !== 0 ? Math.max(2, pct(Math.abs(bfre))) : 0,
         color: bfreImpact < 0 ? '#ef4444' : '#22a06b',
         valueLabel: fmtM(bfreImpact, true),
-        valueColor: bfreImpact < 0 ? '#dc2626' : '#15803d',
+        valueColor: bfreImpact < 0 ? '#dc2626' : bfreImpact > 0 ? '#15803d' : '#64748b',
       },
       {
         label: 'BFR hors exploitation',
         bold: false,
         startPct: pct(Math.min(afterBfre, tn)),
-        widthPct: Math.max(2, pct(Math.abs(bfrhe))),
+        widthPct: bfrhe !== 0 ? Math.max(2, pct(Math.abs(bfrhe))) : 0,
         color: bfrheImpact >= 0 ? '#22a06b' : '#ef4444',
         valueLabel: fmtM(bfrheImpact, true),
-        valueColor: bfrheImpact >= 0 ? '#15803d' : '#dc2626',
+        valueColor: bfrheImpact > 0 ? '#15803d' : bfrheImpact < 0 ? '#dc2626' : '#64748b',
       },
       {
         label: 'Trésorerie nette',
@@ -634,13 +587,13 @@ export class AnalyseRisquesPage {
     const immoBrut = this.actifImmobiliseBrut();
     const usureImmo = immoBrut > 0 ? (this.actifImmobiliseAmort() / immoBrut) * 100 : 0;
 
-    const stocks = this.posteNet('p-31') + this.posteNet('p-32-38');
-    const clients = this.posteNet('p-411');
-    const fournisseurs = this.posteNet('p-401');
-    const pnl = this.pnlMetrics();
-    const rev = this.revenue();
-    const achats = pnl.purchases > 0 ? pnl.purchases : Math.abs(this.fin.pnl.purchases);
-    const achatsEtServ = achats + (pnl.externalServices > 0 ? pnl.externalServices : Math.abs(this.fin.pnl.externalServices));
+    const stocks = this.actifRubrics().find((r) => r.id === 'ac-stock')?.net ?? 0;
+    const clients = this.findSubNet('a411');
+    const fournisseurs = this.findSubNet('p401');
+    const ref = this.crRef();
+    const rev = ref.ca;
+    const achats = ref.achats;
+    const achatsEtServ = ref.achats + ref.ext;
 
     const dureeStock = achats > 0 ? Math.round((stocks / achats) * 365) : 0;
     const dso = rev > 0 ? Math.round((clients / rev) * 365) : 0;
@@ -875,7 +828,7 @@ export class AnalyseRisquesPage {
   }
 
   protected toggleExpandAll(): void {
-    const allIds = ALL_RUBRICS.map((r) => r.id);
+    const allIds = [...this.actifRubrics(), ...this.passifRubrics()].map((r) => r.id);
     const currentlyExpanded = this.expandedRubrics().size;
     if (currentlyExpanded < allIds.length) {
       this.expandedRubrics.set(new Set(allIds));
@@ -889,7 +842,8 @@ export class AnalyseRisquesPage {
     const next = !this.simulationMode();
     this.simulationMode.set(next);
     if (next && this.expandedRubrics().size === 0) {
-      this.expandedRubrics.set(new Set(ALL_RUBRICS.map((r) => r.id)));
+      const allIds = [...this.actifRubrics(), ...this.passifRubrics()].map((r) => r.id);
+      this.expandedRubrics.set(new Set(allIds));
     }
     if (!next && this.hasOverrides()) {
       this.toast.show('Mode simulation terminé — vos ajustements restent actifs.', 'info');
@@ -919,21 +873,11 @@ export class AnalyseRisquesPage {
     }));
   }
 
-  protected entriesForAccount(accountCode: string): readonly SubEntryPreview[] {
-    return this.fin
-      .journal()
-      .filter((line) => line.account.startsWith(accountCode) || accountCode.startsWith(line.account))
-      .slice(0, 5)
-      .map((line) => ({
-        date: line.date,
-        entry: line.entry,
-        label: line.label,
-        debit: line.debit,
-        credit: line.credit,
-      }));
+  // ---------- Formatting Helpers ----------
+  protected badgeBgFor(hex: string): string {
+    return `${hex}1f`;
   }
 
-  // ---------- Formatting Helpers ----------
   protected fmtMillionsCompact(value: number): string {
     if (value === 0) return '0';
     const m = value / 1_000_000;

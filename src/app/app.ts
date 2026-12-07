@@ -103,12 +103,6 @@ export class App {
           icon: 'scale',
         },
         {
-          id: 'ventes-facturation',
-          path: '/ventes-facturation',
-          label: 'Ventes & récouvrements',
-          icon: 'receipt',
-        },
-        {
           id: 'tiers-plan-comptable',
           path: '/tiers-plan-comptable',
           label: 'Tiers & Lettrage',
@@ -117,10 +111,36 @@ export class App {
           defaultTab: true,
         },
         {
+          id: 'ventes-facturation',
+          path: '/ventes-facturation',
+          label: 'Ventes & récouvrements',
+          icon: 'receipt',
+        },
+        {
+          id: 'gestion-stocks',
+          path: '/gestion-stocks',
+          label: 'Gestion de stocks',
+          icon: 'package',
+        },
+
+        {
           id: 'tresorerie-fiscalite',
           path: '/tresorerie-fiscalite',
           label: 'Trésorerie & Rapprochement',
           icon: 'calculator',
+        },
+
+        {
+          id: 'controle-gestion',
+          path: '/controle-gestion',
+          label: 'Contrôle de gestion',
+          icon: 'pie-chart',
+        },
+        {
+          id: 'analyse-financiere',
+          path: '/analyse-financiere',
+          label: 'Analyse financière & prévision',
+          icon: 'bar-chart',
         },
       ],
     },
@@ -161,19 +181,19 @@ export class App {
     },
     {
       id: 'etats-financiers',
-      label: 'États financiers',
+      label: 'États financiers & annexes',
       items: [
         {
           id: 'bilan-actif-passif',
           path: '/etats-financiers',
-          label: 'Bilan actif et passif',
+          label: 'États financiers',
           icon: 'landmark',
           queryParams: { tab: 'bilan' },
           children: [
             {
               id: 'bilan-enrichi-bceao',
               path: '/analyse-risques',
-              label: 'Bilan enrichi et analyse BCEAO',
+              label: 'Bilan',
               icon: 'shield-check',
             },
             {
