@@ -1,0 +1,1000 @@
+<div class="flex w-full flex-col gap-5 pb-6">
+  <!-- Barre d'onglets principale -->
+  <header class="card flex flex-wrap items-center justify-between gap-3 border border-outline-variant/40 px-5 pt-3.5 pb-0">
+    <nav class="flex flex-wrap items-center gap-6" role="tablist" aria-label="Compte de résultat consolidé et SIG">
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'conso'"
+        class="relative pb-3.5 text-body-md font-semibold transition-colors"
+        [class]="activeTab() === 'conso' ? 'text-primary' : 'text-secondary hover:text-on-surface'"
+        (click)="setTab('conso')"
+      >
+        Résultat consolidé 12 Mois (Charges, Produits &amp; Drill-Down Écritures)
+        @if (activeTab() === 'conso') {
+          <span class="absolute right-0 bottom-0 left-0 h-[2.5px] rounded-t bg-primary"></span>
+        }
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'sig'"
+        class="relative pb-3.5 text-body-md font-semibold transition-colors"
+        [class]="activeTab() === 'sig' ? 'text-primary' : 'text-secondary hover:text-on-surface'"
+        (click)="setTab('sig')"
+      >
+        Soldes Intermédiaires de Gestion (Cascade Mensuelle, Waterfall &amp; Effet Ciseaux)
+        @if (activeTab() === 'sig') {
+          <span class="absolute right-0 bottom-0 left-0 h-[2.5px] rounded-t bg-primary"></span>
+        }
+      </button>
+    </nav>
+
+    @if (isLoading()) {
+      <div class="mb-3 flex items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-surface-container px-2.5 py-1 text-label font-medium text-secondary">
+          <lucide-icon name="loader-2" [size]="13" class="animate-spin"></lucide-icon>
+          Synchronisation…
+        </span>
+      </div>
+    }
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- ONGLET 1 : RÉSULTAT CONSOLIDÉ 12 MOIS                                 -->
+  <!-- ===================================================================== -->
+  @if (activeTab() === 'conso') {
+    <!-- Rangée 1 : 4 KPI majeurs avec bordure gauche colorée -->
+    <section class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <!-- TOTAL PRODUITS -->
+      <div class="card border border-outline-variant/40 border-l-4 border-l-emerald-700 px-4 py-3.5">
+        <div class="text-badge font-bold tracking-wider text-secondary uppercase">TOTAL PRODUITS</div>
+        <div class="tabular mt-1 text-headline-md font-extrabold text-emerald-800">
+          {{ annualProduits() | fcfa }} FCFA
+        </div>
+        <div class="mt-1 text-body-sm text-secondary">Classe 7</div>
+      </div>
+
+      <!-- TOTAL CHARGES -->
+      <div class="card border border-outline-variant/40 border-l-4 border-l-orange-700 px-4 py-3.5">
+        <div class="text-badge font-bold tracking-wider text-secondary uppercase">TOTAL CHARGES</div>
+        <div class="tabular mt-1 text-headline-md font-extrabold text-orange-800">
+          {{ annualCharges() | fcfa }} FCFA
+        </div>
+        <div class="mt-1 text-body-sm text-secondary">Classe 6</div>
+      </div>
+
+      <!-- RÉSULTAT AVANT IMPÔT -->
+      <div class="card border border-outline-variant/40 border-l-4 border-l-primary px-4 py-3.5">
+        <div class="text-badge font-bold tracking-wider text-secondary uppercase">RÉSULTAT AVANT IMPÔT</div>
+        <div
+          class="tabular mt-1 text-headline-md font-extrabold"
+          [class]="annualRao() >= 0 ? 'text-emerald-800' : 'text-error'"
+        >
+          {{ annualRao() | fcfa }} FCFA
+        </div>
+        <div class="mt-1 text-body-sm text-secondary">RAO</div>
+      </div>
+
+      <!-- RÉSULTAT NET -->
+      <div class="card border border-outline-variant/40 border-l-4 border-l-primary px-4 py-3.5">
+        <div class="text-badge font-bold tracking-wider text-secondary uppercase">RÉSULTAT NET</div>
+        <div
+          class="tabular mt-1 text-headline-md font-extrabold"
+          [class]="annualNet() >= 0 ? 'text-emerald-800' : 'text-error'"
+        >
+          {{ annualNet() | fcfa }} FCFA
+        </div>
+        <div class="mt-1 text-body-sm text-secondary">
+          Impôt ({{ taxRatePctLabel() }}%) : {{ annualTax() | fcfa }} F
+        </div>
+      </div>
+    </section>
+
+    <!-- Rangée 2 : 4 KPI complémentaires -->
+    <section class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="card border border-outline-variant/40 px-4 py-3.5">
+        <div class="text-badge font-bold tracking-wider text-secondary uppercase">CHIFFRE D'AFFAIRES</div>
+        <div class="tabular mt-1 text-headline-sm font-extrabold text-emerald-800">
+          {{ chiffreAffaires() | fcfa }} FCFA
+        </div>
+        <div class="mt-1 text-body-sm text-secondary">Cl. 70</div>
+      </div>
+
+      <div class="card border border-outline-variant/40 px-4 py-3.5">
+        <div class="text-badge font-bold tracking-wider text-secondary uppercase">CHARGES DE PERSONNEL</div>
+        <div class="tabular mt-1 text-headline-sm font-extrabold text-orange-800">
+          {{ chargesPersonnel() | fcfa }} FCFA
+        </div>
+        <div class="mt-1 text-body-sm text-secondary">Cl. 66</div>
+      </div>
+
+      <div class="card border border-outline-variant/40 px-4 py-3.5">
+        <div class="text-badge font-bold tracking-wider text-secondary uppercase">ACHATS &amp; STOCKS</div>
+        <div class="tabular mt-1 text-headline-sm font-extrabold text-orange-800">
+          {{ achatsStocks() | fcfa }} FCFA
+        </div>
+        <div class="mt-1 text-body-sm text-secondary">Cl. 60</div>
+      </div>
+
+      <div class="card border border-outline-variant/40 px-4 py-3.5">
+        <div class="text-badge font-bold tracking-wider text-secondary uppercase">SERVICES EXTÉRIEURS</div>
+        <div class="tabular mt-1 text-headline-sm font-extrabold text-orange-800">
+          {{ servicesExterieurs() | fcfa }} FCFA
+        </div>
+        <div class="mt-1 text-body-sm text-secondary">Cl. 61–63</div>
+      </div>
+    </section>
+
+    <!-- Grille principale : Tableau 12 mois (gauche 9 cols) + Panneau analytique (droite 3 cols) -->
+    <section class="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+      <!-- ==================== PANNEAU GAUCHE : TABLEAU 12 MOIS ==================== -->
+      <div class="card overflow-hidden border border-outline-variant/40 xl:col-span-9">
+        <div class="flex flex-col gap-3 border-b border-outline-variant/30 px-5 pt-4 pb-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-badge font-extrabold tracking-wider text-secondary uppercase">
+              COMPTE DE RÉSULTAT CONSOLIDÉ — CLIQUER UNE RUBRIQUE OU UN SOUS-COMPTE POUR LE DÉTAIL ET LES GRAPHIQUES
+            </h2>
+            @if (hasOverrides()) {
+              <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-badge font-bold text-primary">
+                Simulation active
+              </span>
+            }
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant/60 bg-white px-3 py-1.5 text-body-sm font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
+              (click)="toggleExpandAll()"
+            >
+              Tout Déplier / Replier
+            </button>
+
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-body-sm font-semibold transition-all"
+              [class]="
+                simulationMode()
+                  ? 'bg-primary text-white shadow-xs hover:bg-brand-deep'
+                  : 'border border-outline-variant/60 bg-white text-on-surface hover:bg-surface-container-low'
+              "
+              (click)="toggleSimulation()"
+            >
+              {{ simulationMode() ? 'Terminer Saisie / Simulation' : 'Mode Saisie / Simulation' }}
+            </button>
+
+            @if (hasOverrides()) {
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded-lg border border-outline-variant/60 bg-white px-2.5 py-1.5 text-body-sm font-semibold text-secondary transition-colors hover:text-error"
+                (click)="resetSimulation()"
+              >
+                <lucide-icon name="refresh-ccw" [size]="13"></lucide-icon>
+                Réinitialiser
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[960px] border-collapse text-left">
+            <thead>
+              <tr class="border-b border-outline-variant/40 bg-surface-container-low/50 text-[10px] font-bold tracking-wider text-secondary uppercase">
+                <th class="w-16 py-2.5 pr-1.5 pl-4">N° CPT</th>
+                <th class="min-w-[200px] px-2 py-2.5">LIBELLÉ</th>
+                @for (m of monthsMeta; track m.index) {
+                  <th
+                    class="cursor-pointer px-1.5 py-2.5 text-right transition-colors hover:text-primary"
+                    [class.bg-primary-fixed]="selectedMonth() === m.index"
+                    [class.text-primary]="selectedMonth() === m.index"
+                    (click)="selectMonth(m.index)"
+                  >
+                    {{ m.upper }}
+                  </th>
+                }
+                <th class="px-2 py-2.5 text-right text-on-surface">ANNÉE</th>
+                <th class="w-14 py-2.5 pr-4 pl-1.5 text-right">%</th>
+              </tr>
+            </thead>
+
+            <tbody class="divide-y divide-outline-variant/20 text-[12px]">
+              <!-- ==================== CHARGES — CLASSE 6 ==================== -->
+              <tr class="bg-surface-container-low/85">
+                <td colspan="16" class="px-4 py-2 text-[11px] font-extrabold tracking-wider text-secondary uppercase">
+                  CHARGES — CLASSE 6
+                </td>
+              </tr>
+
+              @for (rub of chargesRubrics(); track rub.id) {
+                <!-- Ligne Rubrique Charge -->
+                <tr
+                  class="cursor-pointer transition-colors hover:bg-surface-container-low/60"
+                  [class.bg-blue-50/40]="selectedRubricId() === rub.id"
+                  (click)="toggleRubric(rub)"
+                >
+                  <td class="py-2.5 pr-1.5 pl-4">
+                    <span class="inline-block rounded bg-blue-50 px-1.5 py-0.5 tabular text-[11px] font-bold text-primary">
+                      {{ rub.num }}
+                    </span>
+                  </td>
+                  <td class="px-2 py-2.5 font-semibold text-primary">
+                    <span class="mr-1 inline-block w-3 text-[10px] text-primary">
+                      {{ isRubricExpanded(rub.id) ? '▾' : '▸' }}
+                    </span>
+                    {{ rub.lb }}
+                  </td>
+                  @for (val of rub.months; track $index) {
+                    <td
+                      class="tabular px-1.5 py-2.5 text-right"
+                      [class.bg-blue-50/60]="selectedMonth() === $index"
+                      [class.text-secondary]="val === 0"
+                      [class.text-on-surface]="val !== 0"
+                    >
+                      {{ fmtCellOrDash(val) }}
+                    </td>
+                  }
+                  <td class="tabular px-2 py-2.5 text-right font-bold text-orange-800">
+                    {{ fmtCellOrDash(rub.annual) }}
+                  </td>
+                  <td class="tabular py-2.5 pr-4 pl-1.5 text-right text-[11px] text-secondary">
+                    {{ fmtPctOrNd(rub.pct) }}
+                  </td>
+                </tr>
+
+                <!-- Sous-comptes de la rubrique Charge -->
+                @if (isRubricExpanded(rub.id)) {
+                  @for (sub of rub.subs; track sub.id) {
+                    <tr
+                      class="cursor-pointer bg-surface-container-low/25 transition-colors hover:bg-surface-container-low/60"
+                      (click)="toggleSub(sub, $event)"
+                    >
+                      <td class="py-2 pr-1.5 pl-6 tabular text-[11px] text-secondary">
+                        {{ sub.num }}
+                      </td>
+                      <td class="px-2 py-2 text-on-surface-variant">
+                        <span class="mr-1 inline-block w-3 text-[10px] text-primary">
+                          {{ isSubExpanded(sub.id) ? '▾' : '▸' }}
+                        </span>
+                        {{ sub.lb }}
+                      </td>
+                      @for (val of sub.months; track $index) {
+                        <td
+                          class="tabular px-1 py-1.5 text-right"
+                          [class.bg-blue-50/40]="selectedMonth() === $index"
+                        >
+                          @if (simulationMode()) {
+                            <input
+                              type="number"
+                              class="w-16 rounded border border-primary/40 bg-white px-1 py-0.5 text-right tabular text-[11px] text-on-surface focus:border-primary focus:outline-none"
+                              [ngModel]="val"
+                              (ngModelChange)="updateSubMonthValue(sub.id, $index, $event)"
+                            />
+                          } @else {
+                            <span [class]="val === 0 ? 'text-secondary/70' : 'text-on-surface'">
+                              {{ fmtCellOrDash(val) }}
+                            </span>
+                          }
+                        </td>
+                      }
+                      <td class="tabular px-2 py-2 text-right font-semibold text-on-surface">
+                        {{ fmtCellOrDash(sub.annual) }}
+                      </td>
+                      <td class="tabular py-2 pr-4 pl-1.5 text-right text-[11px] text-secondary">
+                        {{ fmtPctOrNd(sub.pct) }}
+                      </td>
+                    </tr>
+
+                    <!-- Drill-down écritures du sous-compte -->
+                    @if (isSubExpanded(sub.id)) {
+                      <tr class="bg-slate-50/90">
+                        <td colspan="16" class="px-8 py-2.5">
+                          @if (sub.ecritures.length > 0) {
+                            <div class="text-[11px] font-bold tracking-wide text-secondary uppercase mb-1.5">
+                              Écritures comptables imputées ({{ sub.num }} — {{ sub.ecritures.length }})
+                            </div>
+                            <div class="max-h-40 overflow-y-auto rounded-lg border border-outline-variant/30 bg-white">
+                              <table class="w-full text-[11px]">
+                                <thead>
+                                  <tr class="border-b border-outline-variant/25 bg-surface-container-low/60 text-secondary">
+                                    <th class="px-2.5 py-1.5 text-left">Date</th>
+                                    <th class="px-2.5 py-1.5 text-left">Pièce</th>
+                                    <th class="px-2.5 py-1.5 text-left">Compte</th>
+                                    <th class="px-2.5 py-1.5 text-left">Libellé</th>
+                                    <th class="px-2.5 py-1.5 text-right">Montant</th>
+                                  </tr>
+                                </thead>
+                                <tbody class="divide-y divide-outline-variant/15">
+                                  @for (ec of sub.ecritures; track $index) {
+                                    <tr>
+                                      <td class="px-2.5 py-1 tabular text-secondary">{{ ec.date }}</td>
+                                      <td class="px-2.5 py-1 tabular font-medium text-primary">{{ ec.entry }}</td>
+                                      <td class="px-2.5 py-1 tabular text-on-surface">{{ ec.account }}</td>
+                                      <td class="px-2.5 py-1 text-on-surface">{{ ec.label }}</td>
+                                      <td class="px-2.5 py-1 text-right tabular font-semibold text-on-surface">
+                                        {{ ec.amount | fcfa }}
+                                      </td>
+                                    </tr>
+                                  }
+                                </tbody>
+                              </table>
+                            </div>
+                          } @else {
+                            <p class="text-[11px] text-secondary italic">
+                              Aucune écriture comptabilisée sur le sous-compte {{ sub.num }} pour cet exercice. Activez le « Mode Saisie / Simulation » pour projeter des montants mensuels.
+                            </p>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  }
+                }
+              }
+
+              <!-- Total des charges -->
+              <tr class="bg-orange-50/85 font-bold text-orange-900">
+                <td class="py-2.5 pr-1.5 pl-4"></td>
+                <td class="px-2 py-2.5">Total des charges</td>
+                @for (val of monthlyCharges(); track $index) {
+                  <td
+                    class="tabular px-1.5 py-2.5 text-right"
+                    [class.bg-orange-100/60]="selectedMonth() === $index"
+                  >
+                    {{ fmtCellOrDash(val) }}
+                  </td>
+                }
+                <td class="tabular px-2 py-2.5 text-right">{{ annualCharges() | fcfa }}</td>
+                <td class="tabular py-2.5 pr-4 pl-1.5 text-right text-[11px]">100 %</td>
+              </tr>
+
+              <!-- ==================== PRODUITS — CLASSE 7 ==================== -->
+              <tr class="bg-surface-container-low/85">
+                <td colspan="16" class="px-4 py-2 text-[11px] font-extrabold tracking-wider text-secondary uppercase">
+                  PRODUITS — CLASSE 7
+                </td>
+              </tr>
+
+              @for (rub of produitsRubrics(); track rub.id) {
+                <!-- Ligne Rubrique Produit -->
+                <tr
+                  class="cursor-pointer transition-colors hover:bg-surface-container-low/60"
+                  [class.bg-emerald-50/40]="selectedRubricId() === rub.id"
+                  (click)="toggleRubric(rub)"
+                >
+                  <td class="py-2.5 pr-1.5 pl-4">
+                    <span class="inline-block rounded bg-emerald-50 px-1.5 py-0.5 tabular text-[11px] font-bold text-emerald-700">
+                      {{ rub.num }}
+                    </span>
+                  </td>
+                  <td class="px-2 py-2.5 font-semibold text-primary">
+                    <span class="mr-1 inline-block w-3 text-[10px] text-primary">
+                      {{ isRubricExpanded(rub.id) ? '▾' : '▸' }}
+                    </span>
+                    {{ rub.lb }}
+                  </td>
+                  @for (val of rub.months; track $index) {
+                    <td
+                      class="tabular px-1.5 py-2.5 text-right"
+                      [class.bg-blue-50/60]="selectedMonth() === $index"
+                      [class.text-secondary]="val === 0"
+                      [class.text-on-surface]="val !== 0"
+                    >
+                      {{ fmtCellOrDash(val) }}
+                    </td>
+                  }
+                  <td class="tabular px-2 py-2.5 text-right font-bold text-emerald-800">
+                    {{ fmtCellOrDash(rub.annual) }}
+                  </td>
+                  <td class="tabular py-2.5 pr-4 pl-1.5 text-right text-[11px] text-secondary">
+                    {{ fmtPctOrNd(rub.pct) }}
+                  </td>
+                </tr>
+
+                <!-- Sous-comptes de la rubrique Produit -->
+                @if (isRubricExpanded(rub.id)) {
+                  @for (sub of rub.subs; track sub.id) {
+                    <tr
+                      class="cursor-pointer bg-surface-container-low/25 transition-colors hover:bg-surface-container-low/60"
+                      (click)="toggleSub(sub, $event)"
+                    >
+                      <td class="py-2 pr-1.5 pl-6 tabular text-[11px] text-secondary">
+                        {{ sub.num }}
+                      </td>
+                      <td class="px-2 py-2 text-on-surface-variant">
+                        <span class="mr-1 inline-block w-3 text-[10px] text-primary">
+                          {{ isSubExpanded(sub.id) ? '▾' : '▸' }}
+                        </span>
+                        {{ sub.lb }}
+                      </td>
+                      @for (val of sub.months; track $index) {
+                        <td
+                          class="tabular px-1 py-1.5 text-right"
+                          [class.bg-blue-50/40]="selectedMonth() === $index"
+                        >
+                          @if (simulationMode()) {
+                            <input
+                              type="number"
+                              class="w-16 rounded border border-emerald-500/50 bg-white px-1 py-0.5 text-right tabular text-[11px] text-on-surface focus:border-emerald-700 focus:outline-none"
+                              [ngModel]="val"
+                              (ngModelChange)="updateSubMonthValue(sub.id, $index, $event)"
+                            />
+                          } @else {
+                            <span [class]="val === 0 ? 'text-secondary/70' : 'text-on-surface'">
+                              {{ fmtCellOrDash(val) }}
+                            </span>
+                          }
+                        </td>
+                      }
+                      <td class="tabular px-2 py-2 text-right font-semibold text-on-surface">
+                        {{ fmtCellOrDash(sub.annual) }}
+                      </td>
+                      <td class="tabular py-2 pr-4 pl-1.5 text-right text-[11px] text-secondary">
+                        {{ fmtPctOrNd(sub.pct) }}
+                      </td>
+                    </tr>
+
+                    <!-- Drill-down écritures du sous-compte Produit -->
+                    @if (isSubExpanded(sub.id)) {
+                      <tr class="bg-slate-50/90">
+                        <td colspan="16" class="px-8 py-2.5">
+                          @if (sub.ecritures.length > 0) {
+                            <div class="text-[11px] font-bold tracking-wide text-secondary uppercase mb-1.5">
+                              Écritures comptables imputées ({{ sub.num }} — {{ sub.ecritures.length }})
+                            </div>
+                            <div class="max-h-40 overflow-y-auto rounded-lg border border-outline-variant/30 bg-white">
+                              <table class="w-full text-[11px]">
+                                <thead>
+                                  <tr class="border-b border-outline-variant/25 bg-surface-container-low/60 text-secondary">
+                                    <th class="px-2.5 py-1.5 text-left">Date</th>
+                                    <th class="px-2.5 py-1.5 text-left">Pièce</th>
+                                    <th class="px-2.5 py-1.5 text-left">Compte</th>
+                                    <th class="px-2.5 py-1.5 text-left">Libellé</th>
+                                    <th class="px-2.5 py-1.5 text-right">Montant</th>
+                                  </tr>
+                                </thead>
+                                <tbody class="divide-y divide-outline-variant/15">
+                                  @for (ec of sub.ecritures; track $index) {
+                                    <tr>
+                                      <td class="px-2.5 py-1 tabular text-secondary">{{ ec.date }}</td>
+                                      <td class="px-2.5 py-1 tabular font-medium text-primary">{{ ec.entry }}</td>
+                                      <td class="px-2.5 py-1 tabular text-on-surface">{{ ec.account }}</td>
+                                      <td class="px-2.5 py-1 text-on-surface">{{ ec.label }}</td>
+                                      <td class="px-2.5 py-1 text-right tabular font-semibold text-emerald-800">
+                                        {{ ec.amount | fcfa }}
+                                      </td>
+                                    </tr>
+                                  }
+                                </tbody>
+                              </table>
+                            </div>
+                          } @else {
+                            <p class="text-[11px] text-secondary italic">
+                              Aucune écriture comptabilisée sur le sous-compte {{ sub.num }} pour cet exercice. Activez le « Mode Saisie / Simulation » pour projeter des montants mensuels.
+                            </p>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  }
+                }
+              }
+
+              <!-- Total des produits -->
+              <tr class="bg-emerald-50/85 font-bold text-emerald-900">
+                <td class="py-2.5 pr-1.5 pl-4"></td>
+                <td class="px-2 py-2.5">Total des produits</td>
+                @for (val of monthlyProduits(); track $index) {
+                  <td
+                    class="tabular px-1.5 py-2.5 text-right"
+                    [class.bg-emerald-100/60]="selectedMonth() === $index"
+                  >
+                    {{ fmtCellOrDash(val) }}
+                  </td>
+                }
+                <td class="tabular px-2 py-2.5 text-right">{{ annualProduits() | fcfa }}</td>
+                <td class="tabular py-2.5 pr-4 pl-1.5 text-right text-[11px]">100 %</td>
+              </tr>
+
+              <!-- ==================== RÉSULTAT ==================== -->
+              <tr class="bg-surface-container-low/85">
+                <td colspan="16" class="px-4 py-2 text-[11px] font-extrabold tracking-wider text-secondary uppercase">
+                  RÉSULTAT
+                </td>
+              </tr>
+
+              <!-- RAO -->
+              <tr class="bg-white font-semibold">
+                <td class="py-2.5 pr-1.5 pl-4 tabular text-[11px] text-secondary">RAO</td>
+                <td class="px-2 py-2.5 text-on-surface">Résultat avant impôt (produits – charges)</td>
+                @for (val of monthlyRao(); track $index) {
+                  <td
+                    class="tabular px-1.5 py-2.5 text-right"
+                    [class.text-emerald-700]="val >= 0"
+                    [class.text-error]="val < 0"
+                  >
+                    {{ val | fcfa }}
+                  </td>
+                }
+                <td
+                  class="tabular px-2 py-2.5 text-right font-bold"
+                  [class.text-emerald-700]="annualRao() >= 0"
+                  [class.text-error]="annualRao() < 0"
+                >
+                  {{ annualRao() | fcfa }}
+                </td>
+                <td class="py-2.5 pr-4 pl-1.5"></td>
+              </tr>
+
+              <!-- 89 Impôt sur le résultat -->
+              <tr class="bg-white">
+                <td class="py-2.5 pr-1.5 pl-4 tabular text-[11px] font-semibold text-red-600">89</td>
+                <td class="px-2 py-2.5 font-medium text-red-600">
+                  Impôt sur le résultat ({{ taxRatePctLabel() }}%)
+                </td>
+                @for (val of monthlyTax(); track $index) {
+                  <td class="tabular px-1.5 py-2.5 text-right text-red-600">
+                    {{ fmtCellOrDash(val) }}
+                  </td>
+                }
+                <td class="tabular px-2 py-2.5 text-right font-semibold text-red-600">
+                  {{ fmtCellOrDash(annualTax()) }}
+                </td>
+                <td class="py-2.5 pr-4 pl-1.5"></td>
+              </tr>
+
+              <!-- 131 RÉSULTAT NET MENSUEL & ANNUEL -->
+              <tr class="border-t-2 border-primary bg-emerald-50/90 font-extrabold">
+                <td class="py-3 pr-1.5 pl-4 tabular text-[12px] text-on-surface">131</td>
+                <td class="px-2 py-3 text-on-surface uppercase">RÉSULTAT NET MENSUEL &amp; ANNUEL</td>
+                @for (val of monthlyNet(); track $index) {
+                  <td
+                    class="tabular px-1.5 py-3 text-right"
+                    [class.text-emerald-800]="val >= 0"
+                    [class.text-error]="val < 0"
+                  >
+                    {{ val | fcfa }}
+                  </td>
+                }
+                <td
+                  class="tabular px-2 py-3 text-right"
+                  [class.text-emerald-800]="annualNet() >= 0"
+                  [class.text-error]="annualNet() < 0"
+                >
+                  {{ annualNet() | fcfa }}
+                </td>
+                <td class="tabular py-3 pr-4 pl-1.5 text-right text-[11px] text-emerald-800">
+                  {{ fmtPctOrNd(netMarginPct()) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ==================== PANNEAU DROIT : CONTRÔLES & PROFIL EMPILÉ ==================== -->
+      <div class="flex flex-col gap-4 xl:col-span-3">
+        <!-- Carte 1 : Sélecteur Charges/Produits + Mois -->
+        <div class="card border border-outline-variant/40 p-4">
+          <h3 class="text-badge font-extrabold tracking-wider text-secondary uppercase">
+            {{ selectedSide() === 'charges' ? 'CHARGES' : 'PRODUITS' }} — {{ selectedMonthMeta().full | uppercase }}
+          </h3>
+
+          <!-- Segmented toggle Charges / Produits -->
+          <div class="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-surface-container-low p-1">
+            <button
+              type="button"
+              class="rounded-md py-1.5 text-body-sm font-bold transition-all"
+              [class]="
+                selectedSide() === 'charges'
+                  ? 'bg-primary text-white shadow-xs'
+                  : 'text-on-surface hover:bg-surface-container'
+              "
+              (click)="setSide('charges')"
+            >
+              Charges
+            </button>
+            <button
+              type="button"
+              class="rounded-md py-1.5 text-body-sm font-bold transition-all"
+              [class]="
+                selectedSide() === 'produits'
+                  ? 'bg-emerald-700 text-white shadow-xs'
+                  : 'text-on-surface hover:bg-surface-container'
+              "
+              (click)="setSide('produits')"
+            >
+              Produits
+            </button>
+          </div>
+
+          <!-- Grille des 12 mois -->
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            @for (m of monthsMeta; track m.index) {
+              <button
+                type="button"
+                class="rounded-md px-2 py-1 text-[11px] font-semibold transition-colors"
+                [class]="
+                  selectedMonth() === m.index
+                    ? 'bg-primary text-white shadow-xs'
+                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
+                "
+                (click)="selectMonth(m.index)"
+              >
+                {{ m.short }}
+              </button>
+            }
+          </div>
+
+          <!-- Répartition du mois sélectionné (affichée si données > 0) -->
+          @if (activeSideMonthItems().length > 0) {
+            <div class="mt-4 flex flex-col gap-2 border-t border-outline-variant/30 pt-3">
+              @for (item of activeSideMonthItems(); track item.id) {
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="truncate font-medium text-on-surface">
+                      <span class="tabular font-bold text-primary">{{ item.num }}</span> {{ item.lb }}
+                    </span>
+                    <span class="tabular ml-2 shrink-0 font-bold text-on-surface">
+                      {{ item.value | fcfa }}
+                    </span>
+                  </div>
+                  <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-container">
+                    <div
+                      class="h-full rounded-full transition-all"
+                      [class]="selectedSide() === 'charges' ? 'bg-orange-600' : 'bg-emerald-600'"
+                      [style.width.%]="item.pct"
+                    ></div>
+                  </div>
+                </div>
+              }
+              <div class="mt-1 flex items-center justify-between border-t border-outline-variant/25 pt-2 text-[11px] font-bold">
+                <span class="text-secondary">Total {{ selectedMonthMeta().short }}</span>
+                <span class="tabular text-on-surface">{{ activeSideMonthTotal() | fcfa }} FCFA</span>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Carte 2 : Détail sous-comptes & Profil mensuel empilé -->
+        @if (selectedRubric(); as rub) {
+          <div class="card border border-outline-variant/40 p-4">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-badge font-extrabold tracking-wider text-secondary uppercase leading-snug">
+                {{ rub.lb | uppercase }} — DÉTAIL SOUS-COMPTES
+              </h3>
+              <span
+                class="shrink-0 rounded px-1.5 py-0.5 tabular text-[11px] font-bold"
+                [class]="
+                  rub.side === 'charges'
+                    ? 'bg-blue-50 text-primary'
+                    : 'bg-emerald-50 text-emerald-700'
+                "
+              >
+                {{ rub.num }}
+              </span>
+            </div>
+
+            <div class="mt-4 text-[10px] font-bold tracking-wider text-secondary uppercase">
+              PROFIL MENSUEL EMPILÉ — {{ rub.lb | uppercase }}
+            </div>
+
+            <div class="mt-2.5 flex flex-col gap-1">
+              @for (row of selectedRubricStackedRows(); track row.month.index) {
+                <button
+                  type="button"
+                  class="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[11px] transition-colors"
+                  [class]="
+                    selectedMonth() === row.month.index
+                      ? 'bg-blue-50 font-bold text-primary'
+                      : 'text-secondary hover:bg-surface-container-low/70'
+                  "
+                  (click)="selectMonth(row.month.index)"
+                >
+                  <span class="w-8 shrink-0">{{ row.month.short }}</span>
+                  <div class="flex h-2.5 flex-1 overflow-hidden rounded-full bg-surface-container-low">
+                    @for (seg of row.segments; track seg.id) {
+                      <div
+                        class="h-full transition-all"
+                        [style.width.%]="seg.widthPct"
+                        [style.background-color]="seg.color"
+                        [title]="seg.num + ' ' + seg.lb + ' : ' + (seg.value | fcfa) + ' FCFA'"
+                      ></div>
+                    }
+                  </div>
+                  <span class="tabular w-12 shrink-0 text-right">
+                    {{ fmtCellOrDash(row.total) }}
+                  </span>
+                </button>
+              }
+            </div>
+
+            <!-- Légende des sous-comptes si non nuls -->
+            @if (rub.annual > 0 && rub.subs.length > 1) {
+              <div class="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-outline-variant/25 pt-2.5">
+                @for (sub of rub.subs; track sub.id) {
+                  <span class="inline-flex items-center gap-1 text-[10px] text-secondary">
+                    <span class="h-2 w-2 rounded-full" [style.background-color]="sub.color"></span>
+                    <span class="tabular font-semibold">{{ sub.num }}</span>
+                  </span>
+                }
+              </div>
+            }
+
+            <p class="mt-3 border-t border-outline-variant/25 pt-2.5 text-[11px] text-secondary leading-relaxed">
+              Total annuel :
+              <strong class="tabular font-bold text-on-surface">{{ rub.annual | fcfa }} FCFA</strong>,
+              soit
+              <strong class="tabular font-bold text-on-surface">{{ fmtPctOrNd(rub.pct) }}</strong>
+              du total des {{ rub.side === 'charges' ? 'charges' : 'produits' }}.
+            </p>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- ===================================================================== -->
+  <!-- ONGLET 2 : SOLDES INTERMÉDIAIRES DE GESTION (SIG)                     -->
+  <!-- ===================================================================== -->
+  @if (activeTab() === 'sig') {
+    <!-- Rangée supérieure : Cascade (gauche) + Résultat net mois par mois (droite) -->
+    <section class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <!-- Carte Gauche : Cascade du CA au Résultat Net -->
+      <div class="card border border-outline-variant/40 p-5 flex flex-col justify-between">
+        <div>
+          <h2 class="text-badge font-extrabold tracking-wider text-secondary uppercase">
+            CASCADE DU CHIFFRE D'AFFAIRES AU RÉSULTAT NET — {{ cascadePeriodLabel() }}
+          </h2>
+
+          <!-- Pilules Année + 12 mois -->
+          <div class="mt-3 flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              class="rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors"
+              [class]="
+                cascadePeriod() === 'year'
+                  ? 'bg-primary text-white shadow-xs'
+                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
+              "
+              (click)="selectCascadePeriod('year')"
+            >
+              Année
+            </button>
+            @for (m of monthsMeta; track m.index) {
+              <button
+                type="button"
+                class="rounded-md px-2 py-1 text-[11px] font-semibold transition-colors"
+                [class]="
+                  cascadePeriod() === m.index
+                    ? 'bg-primary text-white shadow-xs'
+                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
+                "
+                (click)="selectCascadePeriod(m.index)"
+              >
+                {{ m.short }}
+              </button>
+            }
+          </div>
+
+          <!-- Lignes Waterfall -->
+          <div class="mt-4 flex flex-col gap-2">
+            @for (row of cascadeData().rows; track row.label) {
+              <div class="grid grid-cols-12 items-center gap-2 text-[12px]">
+                <div
+                  class="col-span-4 truncate"
+                  [class]="row.isSubtotal ? 'font-bold text-on-surface' : 'text-secondary'"
+                  [title]="row.label"
+                >
+                  {{ row.shortLabel }}
+                </div>
+
+                <div class="col-span-5 relative h-3.5 overflow-hidden rounded bg-surface-container-low">
+                  <!-- Trait repère gauche -->
+                  <span
+                    class="absolute top-0 bottom-0 left-0 w-[2px]"
+                    [style.background-color]="row.barColor"
+                  ></span>
+                  @if (row.widthPct > 0) {
+                    <div
+                      class="absolute top-0 bottom-0 rounded-xs transition-all"
+                      [style.left.%]="row.startPct"
+                      [style.width.%]="row.widthPct"
+                      [style.background-color]="row.barColor"
+                    ></div>
+                  }
+                </div>
+
+                <div
+                  class="col-span-2 tabular text-right text-[11px]"
+                  [class]="row.isSubtotal ? 'font-bold text-on-surface' : 'text-on-surface-variant'"
+                >
+                  {{ fmtMillionsTwo(row.value, row.isDelta) }}
+                </div>
+
+                <div class="col-span-1 tabular text-right text-[11px] text-secondary">
+                  {{ fmtPctOrNd(row.pctCa) }}
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <p class="mt-5 border-t border-outline-variant/25 pt-3 text-body-sm text-secondary">
+          Sur <strong class="font-bold text-on-surface">100 FCFA</strong> de chiffre d'affaires
+          {{ cascadeSummaryPeriodText() }}, l'entreprise dégage
+          <strong class="font-bold text-on-surface">{{ fmtPctOrNd(cascadeData().vaPct) }}</strong>
+          de valeur ajoutée,
+          <strong class="font-bold text-on-surface">{{ fmtPctOrNd(cascadeData().ebePct) }}</strong>
+          d'EBE et
+          <strong class="font-bold text-emerald-700">{{ fmtPctOrNd(cascadeData().rnPct) }}</strong>
+          de résultat net.
+        </p>
+      </div>
+
+      <!-- Carte Droite : Résultat Net mois par mois -->
+      <div class="card border border-outline-variant/40 p-5 flex flex-col justify-between">
+        <h2 class="text-badge font-extrabold tracking-wider text-secondary uppercase">
+          RÉSULTAT NET MOIS PAR MOIS (CLIQUER UNE BARRE POUR AFFICHER SA CASCADE)
+        </h2>
+
+        <div class="mt-6 flex h-56 items-end justify-between gap-2 px-1 pb-2">
+          @for (bar of monthlyNetBars(); track bar.month.index) {
+            <button
+              type="button"
+              class="group flex h-full flex-1 flex-col items-center justify-end gap-1.5 rounded-lg px-0.5 py-1 transition-colors"
+              [class.bg-blue-50/80]="cascadePeriod() === bar.month.index"
+              [class.ring-1]="cascadePeriod() === bar.month.index"
+              [class.ring-primary/40]="cascadePeriod() === bar.month.index"
+              (click)="selectCascadePeriod(bar.month.index)"
+              [title]="bar.month.full + ' : ' + (bar.value | fcfa) + ' FCFA'"
+            >
+              <span class="tabular text-[10px] font-bold text-on-surface">
+                {{ fmtCompactCell(bar.value) }}
+              </span>
+              <div class="flex w-full flex-1 items-end">
+                <div
+                  class="w-full rounded-t-sm transition-all group-hover:opacity-90"
+                  [class]="bar.positive ? 'bg-emerald-500' : 'bg-red-500'"
+                  [style.height.%]="bar.heightPct"
+                  style="min-height: 10px;"
+                ></div>
+              </div>
+              <span
+                class="text-[11px] font-medium"
+                [class]="cascadePeriod() === bar.month.index ? 'font-bold text-primary' : 'text-secondary'"
+              >
+                {{ bar.month.short }}
+              </span>
+            </button>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Matrice Mensuelle Complète des 9 SIG + Simulateur Point Mort -->
+    <section class="card border border-outline-variant/40 p-5 flex flex-col gap-5">
+      <div>
+        <h2 class="text-badge font-extrabold tracking-wider text-secondary uppercase">
+          MATRICE MENSUELLE COMPLÈTE DES 9 SOLDES INTERMÉDIAIRES DE GESTION (CLIQUER UN MOIS POUR CIBLER LA CASCADE)
+        </h2>
+
+        <div class="mt-3.5 overflow-x-auto rounded-lg border border-outline-variant/30">
+          <table class="w-full min-w-[960px] border-collapse text-left">
+            <thead>
+              <tr class="bg-navy text-[10px] font-bold tracking-wider text-white uppercase">
+                <th class="min-w-[260px] py-3 pr-2 pl-4">SOLDE INTERMÉDIAIRE (SIG)</th>
+                @for (m of monthsMeta; track m.index) {
+                  <th
+                    class="cursor-pointer px-2 py-3 text-right transition-colors hover:bg-navy-raised"
+                    [class.bg-primary/80]="cascadePeriod() === m.index"
+                    (click)="selectCascadePeriod(m.index)"
+                  >
+                    {{ m.upper }}
+                  </th>
+                }
+                <th class="bg-blue-600 px-3 py-3 text-right text-white">ANNÉE</th>
+                <th class="w-16 py-3 pr-4 pl-2 text-right">% CA</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant/25 text-[12px]">
+              @for (row of sigMatrixRows(); track row.key) {
+                <tr [class]="row.rowClass">
+                  <td class="py-2.5 pr-2 pl-4" [class]="row.labelClass">
+                    {{ row.label }}
+                  </td>
+                  @for (val of row.months; track $index) {
+                    <td
+                      class="tabular cursor-pointer px-2 py-2.5 text-right text-on-surface transition-colors hover:bg-blue-50/40"
+                      [class.bg-blue-50/60]="cascadePeriod() === $index"
+                      (click)="selectCascadePeriod($index)"
+                    >
+                      {{ val | fcfa }}
+                    </td>
+                  }
+                  <td class="tabular px-3 py-2.5 text-right" [class]="row.annualClass">
+                    {{ row.annual | fcfa }}
+                  </td>
+                  <td class="tabular py-2.5 pr-4 pl-2 text-right text-[11px] text-secondary">
+                    {{ fmtPctOrNd(row.pctCa) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Simulateur interactif de Point Mort (Seuil de Rentabilité) -->
+      <div class="rounded-xl border border-outline-variant/40 bg-surface-container-low/50 p-5">
+        <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h3 class="text-badge font-extrabold tracking-wider text-primary uppercase">
+              SIMULATEUR INTERACTIF DE POINT MORT (SEUIL DE RENTABILITÉ)
+            </h3>
+            <p class="mt-0.5 text-body-sm text-secondary">
+              Ajustez la part estimée des charges fixes (loyers, salaires permanents, amortissements) pour recalculer le seuil de rentabilité.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-3 shrink-0">
+            <label for="fixed-costs-slider" class="text-body-sm font-bold text-on-surface whitespace-nowrap">
+              Part Charges Fixes : <span class="tabular">{{ fixedCostsSharePct() }} %</span>
+            </label>
+            <input
+              id="fixed-costs-slider"
+              type="range"
+              min="10"
+              max="95"
+              step="1"
+              class="h-1.5 w-36 cursor-pointer accent-primary"
+              [ngModel]="fixedCostsSharePct()"
+              (ngModelChange)="fixedCostsSharePct.set(+$event)"
+            />
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="rounded-xl border border-outline-variant/40 bg-white px-4 py-3">
+            <div class="text-[10px] font-bold tracking-wider text-secondary uppercase">
+              SEUIL DE RENTABILITÉ (CA CRITIQUE)
+            </div>
+            <div class="tabular mt-1 text-headline-sm font-extrabold text-on-surface">
+              {{ breakEven().seuilRentabilite | fcfa }} FCFA
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-outline-variant/40 bg-white px-4 py-3">
+            <div class="text-[10px] font-bold tracking-wider text-secondary uppercase">
+              POINT MORT EN JOURS
+            </div>
+            <div class="tabular mt-1 text-headline-sm font-extrabold text-indigo-700">
+              {{ breakEven().pointMortJours }} jours d'activité
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-outline-variant/40 bg-white px-4 py-3">
+            <div class="text-[10px] font-bold tracking-wider text-secondary uppercase">
+              MARGE DE SÉCURITÉ
+            </div>
+            <div
+              class="tabular mt-1 text-headline-sm font-extrabold"
+              [class]="breakEven().margeSecurite >= 0 ? 'text-emerald-700' : 'text-error'"
+            >
+              {{ breakEven().margeSecurite | fcfa }} FCFA
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-outline-variant/40 bg-white px-4 py-3">
+            <div class="text-[10px] font-bold tracking-wider text-secondary uppercase">
+              INDICE DE SÉCURITÉ
+            </div>
+            <div class="tabular mt-1 text-headline-sm font-extrabold text-primary">
+              {{ fmtPctOrNd(breakEven().indiceSecuritePct) }} du CA
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+</div>

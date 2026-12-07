@@ -1,141 +1,391 @@
 <div class="space-y-6">
-    <!-- Header -->
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
-        <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2">
         <span
-            class="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-primary uppercase tracking-wider"
+          class="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-primary uppercase tracking-wider"
         >
-            Référentiel OHADA
+          SYSCOHADA
         </span>
         <span class="text-xs font-mono text-secondary">{{ fin.entity.name }}</span>
-        </div>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight text-on-surface">
-        Plan Comptable SYSCOHADA Révisé
-        </h1>
-        <p class="text-sm text-secondary">
-        Explorateur officiel des 9 classes de comptes SYSCOHADA Révisé (Classes 1 à 9),
-        catégories comptables et comptes lettrables.
-        </p>
+      </div>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-on-surface">
+        Plan comptable
+      </h1>
+      <p class="text-sm text-secondary">
+        Explorateur des comptes
+      </p>
     </div>
 
     <div class="flex items-center gap-2">
-        <span
+      <span
         class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs"
-        >
+      >
         <lucide-icon name="book-open" [size]="15" class="text-primary" />
         <span>{{ accountsTotal() }} comptes</span>
-        </span>
+      </span>
     </div>
-    </div>
+  </div>
 
-    <!-- 9 Classes pills -->
-    <div class="flex flex-wrap gap-2">
-    <button
-        type="button"
-        (click)="selectClass(null)"
-        class="rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer"
-        [class.bg-navy]="selectedClass() === null"
-        [class.text-white]="selectedClass() === null"
-        [class.bg-white]="selectedClass() !== null"
-        [class.border]="selectedClass() !== null"
-        [class.border-slate-200]="selectedClass() !== null"
-    >
-        Toutes les classes (1 à 9)
-    </button>
-    @for (cls of syscohadaClasses(); track cls.code) {
-        <button
-        type="button"
-        (click)="selectClass(cls.code)"
-        class="rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer"
-        [class.bg-primary]="selectedClass() === cls.code"
-        [class.text-white]="selectedClass() === cls.code"
-        [class.bg-white]="selectedClass() !== cls.code"
-        [class.border]="selectedClass() !== cls.code"
-        [class.border-slate-200]="selectedClass() !== cls.code"
-        >
-        Classe {{ cls.code }} · {{ cls.name }}
-        </button>
-    }
-    </div>
-
-    <!-- Accounts Table -->
-    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+  <!-- Accounts Card -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <!-- Toolbar -->
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2">
         <h2 class="text-sm font-bold text-slate-900">
-            Comptes du Plan Comptable SYSCOHADA Révisé ({{ accountsTotal() }} comptes)
+          Comptes ({{ accountsTotal() }})
         </h2>
         @if (isLoading()) {
-            <span class="inline-flex items-center gap-1 text-xs text-secondary">
+          <span class="inline-flex items-center gap-1 text-xs text-secondary">
             <lucide-icon name="loader-2" [size]="13" class="animate-spin" />
             Chargement…
-            </span>
+          </span>
         }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+        <!-- Search Input -->
+        <div class="relative flex-1 sm:flex-initial">
+          <lucide-icon
+            name="search"
+            [size]="14"
+            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            type="search"
+            [(ngModel)]="accountSearch"
+            (ngModelChange)="onSearchChange()"
+            placeholder="Ex: 521, 411, 701, marchandises..."
+            class="w-full sm:w-72 rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 py-2 text-xs focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
         </div>
 
-        <input
-        type="search"
-        [(ngModel)]="accountSearch"
-        (ngModelChange)="loadSyscohadaAccounts()"
-        placeholder="Ex: 521, 411, 701, marchandises..."
-        class="w-full sm:w-72 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs focus:border-primary focus:bg-white focus:outline-none"
-        />
+        <!-- Unified Filter Dropdown -->
+        <div #filterMenuRef class="relative">
+          <button
+            type="button"
+            (click)="toggleFilters()"
+            [attr.aria-expanded]="filtersOpen()"
+            aria-haspopup="true"
+            class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all cursor-pointer"
+            [class]="
+              filtersOpen() || activeFilterCount() > 0
+                ? 'border-primary bg-primary/5 text-primary shadow-xs'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            "
+          >
+            <lucide-icon name="filter" [size]="14" />
+            <span>Filtres</span>
+            @if (activeFilterCount() > 0) {
+              <span
+                class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white"
+              >
+                {{ activeFilterCount() }}
+              </span>
+            }
+            <lucide-icon
+              name="chevron-down"
+              [size]="14"
+              class="transition-transform duration-150"
+              [class.rotate-180]="filtersOpen()"
+            />
+          </button>
+
+          @if (filtersOpen()) {
+            <div
+              class="absolute right-0 z-30 mt-2 w-[320px] sm:w-[400px] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl"
+            >
+              <!-- Dropdown Header -->
+              <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3.5">
+                <div class="flex items-center gap-2">
+                  <lucide-icon name="sliders-horizontal" [size]="14" class="text-primary" />
+                  <span class="text-xs font-bold text-slate-900">Filtres avancés SYSCOHADA</span>
+                </div>
+                <span class="text-[11px] text-secondary">
+                  {{ accountsTotal() }} résultat{{ accountsTotal() > 1 ? 's' : '' }}
+                </span>
+              </div>
+
+              <!-- Filter Controls -->
+              <div class="space-y-3.5">
+                <!-- 1. Classe SYSCOHADA (searchable select) -->
+                <div>
+                  <app-select
+                    label="Classe SYSCOHADA (1 à 9)"
+                    [options]="classOptions()"
+                    [value]="draftClass()"
+                    (valueChange)="draftClass.set($event ?? null)"
+                    placeholder="Toutes les classes (1 à 9)"
+                    searchPlaceholder="Rechercher une classe (ex: 4, tiers, trésorerie)..."
+                    [searchable]="true"
+                    [clearable]="true"
+                    size="sm"
+                  />
+                </div>
+
+                <!-- 2. Catégorie -->
+                <div>
+                  <app-select
+                    label="Catégorie comptable"
+                    [options]="categoryOptions"
+                    [value]="draftCategory()"
+                    (valueChange)="draftCategory.set($event ?? null)"
+                    placeholder="Toutes les catégories"
+                    searchPlaceholder="Rechercher une catégorie..."
+                    [searchable]="true"
+                    [clearable]="true"
+                    size="sm"
+                  />
+                </div>
+
+                <!-- 3. Lettrable + Niveau -->
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <app-select
+                    label="Lettrage"
+                    [options]="reconcilableOptions"
+                    [value]="draftReconcilable()"
+                    (valueChange)="draftReconcilable.set($event ?? 'all')"
+                    placeholder="Tous les comptes"
+                    [searchable]="false"
+                    size="sm"
+                  />
+
+                  <app-select
+                    label="Niveau"
+                    [options]="levelOptions"
+                    [value]="draftLevel()"
+                    (valueChange)="draftLevel.set($event ?? null)"
+                    placeholder="Tous niveaux"
+                    [searchable]="false"
+                    [clearable]="true"
+                    size="sm"
+                  />
+                </div>
+
+                <!-- 4. Tri (ordering) -->
+                <div>
+                  <app-select
+                    label="Trier par"
+                    [options]="orderingOptions"
+                    [value]="draftOrdering()"
+                    (valueChange)="draftOrdering.set($event || 'code')"
+                    placeholder="Numéro (croissant)"
+                    [searchable]="false"
+                    size="sm"
+                  />
+                </div>
+              </div>
+
+              <!-- Dropdown Footer : Réinitialiser / Annuler / Appliquer -->
+              <div class="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                <button
+                  type="button"
+                  (click)="resetFilters()"
+                  class="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+                >
+                  <lucide-icon name="refresh-ccw" [size]="13" />
+                  <span>Réinitialiser</span>
+                </button>
+
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    (click)="cancelFilters()"
+                    class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    (click)="applyFilters()"
+                    class="rounded-xl bg-primary px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-primary/90 transition-colors cursor-pointer"
+                  >
+                    Appliquer
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
     </div>
 
-    <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-        <thead
-            class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary"
+    <!-- Active Filter Chips -->
+    @if (activeFilterCount() > 0) {
+      <div class="mb-4 flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
+        <span class="text-[11px] font-semibold text-secondary">Filtres actifs :</span>
+
+        @if (selectedClassLabel(); as clsLabel) {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary"
+          >
+            {{ clsLabel }}
+            <button
+              type="button"
+              (click)="onClassChange(null)"
+              aria-label="Retirer le filtre classe"
+              class="hover:text-slate-900 cursor-pointer"
+            >
+              <lucide-icon name="x" [size]="12" />
+            </button>
+          </span>
+        }
+
+        @if (selectedCategoryLabel(); as catLabel) {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700"
+          >
+            Catégorie : {{ catLabel }}
+            <button
+              type="button"
+              (click)="onCategoryChange(null)"
+              aria-label="Retirer le filtre catégorie"
+              class="hover:text-slate-900 cursor-pointer"
+            >
+              <lucide-icon name="x" [size]="12" />
+            </button>
+          </span>
+        }
+
+        @if (reconcilableFilter() !== 'all') {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-800"
+          >
+            {{ reconcilableFilter() === 'true' ? 'Lettrables uniquement' : 'Non lettrables' }}
+            <button
+              type="button"
+              (click)="onReconcilableChange('all')"
+              aria-label="Retirer le filtre lettrage"
+              class="hover:text-slate-900 cursor-pointer"
+            >
+              <lucide-icon name="x" [size]="12" />
+            </button>
+          </span>
+        }
+
+        @if (selectedLevel() !== null) {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800"
+          >
+            Niveau {{ selectedLevel() }}
+            <button
+              type="button"
+              (click)="onLevelChange(null)"
+              aria-label="Retirer le filtre niveau"
+              class="hover:text-slate-900 cursor-pointer"
+            >
+              <lucide-icon name="x" [size]="12" />
+            </button>
+          </span>
+        }
+
+        @if (selectedOrderingLabel(); as ordLabel) {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700"
+          >
+            Tri : {{ ordLabel }}
+            <button
+              type="button"
+              (click)="onOrderingChange('code')"
+              aria-label="Réinitialiser le tri"
+              class="hover:text-slate-900 cursor-pointer"
+            >
+              <lucide-icon name="x" [size]="12" />
+            </button>
+          </span>
+        }
+
+        <button
+          type="button"
+          (click)="resetFilters()"
+          class="ml-auto text-[11px] font-bold text-secondary hover:text-primary cursor-pointer"
         >
-            <tr>
+          Tout effacer
+        </button>
+      </div>
+    }
+
+    <!-- Table -->
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary">
+          <tr>
             <th class="pb-2 pr-3">Numéro</th>
             <th class="pb-2 pr-3">Intitulé officiel SYSCOHADA</th>
             <th class="pb-2 pr-3">Classe</th>
             <th class="pb-2 pr-3">Catégorie / Sens</th>
             <th class="pb-2 text-right">Lettrable</th>
-            </tr>
+          </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
-            @for (acc of syscohadaAccounts(); track acc.id) {
+          @for (acc of syscohadaAccounts(); track acc.id) {
             <tr class="hover:bg-slate-50/80">
-                <td class="py-2.5 pr-3 font-mono font-bold text-primary">{{ acc.code }}</td>
-                <td class="py-2.5 pr-3 font-medium text-slate-900">{{ acc.name }}</td>
-                <td class="py-2.5 pr-3 text-secondary">
+              <td class="py-2.5 pr-3 font-mono font-bold text-primary">{{ acc.code }}</td>
+              <td class="py-2.5 pr-3 font-medium text-slate-900">{{ acc.name }}</td>
+              <td class="py-2.5 pr-3 text-secondary">
                 Classe {{ acc.account_class }} — {{ acc.class_name }}
-                </td>
-                <td class="py-2.5 pr-3">
-                <span
-                    class="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold"
-                >
-                    {{ acc.category }} · Niveau {{ acc.level }}
+              </td>
+              <td class="py-2.5 pr-3">
+                <span class="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold">
+                  {{ acc.category }} · Niveau {{ acc.level }}
                 </span>
-                </td>
-                <td class="py-2.5 text-right">
+              </td>
+              <td class="py-2.5 text-right">
                 @if (acc.is_reconcilable) {
-                    <span
+                  <span
                     class="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-primary"
-                    >
+                  >
                     Lettrable
-                    </span>
+                  </span>
                 } @else {
-                    <span class="text-slate-400">—</span>
+                  <span class="text-slate-400">—</span>
                 }
-                </td>
+              </td>
             </tr>
-            } @empty {
+          } @empty {
             <tr>
-                <td colspan="5" class="py-8 text-center text-xs text-secondary">
+              <td colspan="5" class="py-8 text-center text-xs text-secondary">
                 @if (isLoading()) {
-                    Chargement des comptes SYSCOHADA…
+                  Chargement des comptes SYSCOHADA…
                 } @else {
-                    Aucun compte trouvé pour ce filtre.
+                  Aucun compte trouvé pour ces filtres.
                 }
-                </td>
+              </td>
             </tr>
-            }
+          }
         </tbody>
-        </table>
+      </table>
     </div>
-    </div>
+
+    <!-- Pagination -->
+    @if (hasPrevPage() || hasNextPage()) {
+      <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+        <span class="text-xs text-secondary">
+          Page <strong class="text-slate-900">{{ currentPage() }}</strong> · {{ accountsTotal() }}
+          comptes au total
+        </span>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            [disabled]="!hasPrevPage() || isLoading()"
+            (click)="goToPage(currentPage() - 1)"
+            class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <lucide-icon name="chevron-left" [size]="14" />
+            Précédent
+          </button>
+          <button
+            type="button"
+            [disabled]="!hasNextPage() || isLoading()"
+            (click)="goToPage(currentPage() + 1)"
+            class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          >
+            Suivant
+            <lucide-icon name="chevron-right" [size]="14" />
+          </button>
+        </div>
+      </div>
+    }
+  </div>
 </div>

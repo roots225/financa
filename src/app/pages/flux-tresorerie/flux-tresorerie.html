@@ -1,0 +1,660 @@
+<div class="flex w-full flex-col gap-5 pb-6">
+  <!-- Barre d'onglets principale -->
+  <header class="card flex flex-wrap items-center justify-between gap-3 px-5 pt-3.5 pb-0 border border-outline-variant/40">
+    <nav class="flex flex-wrap items-center gap-6" role="tablist" aria-label="Tableau des Flux de Trésorerie">
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'tft'"
+        class="relative pb-3.5 text-body-md font-semibold transition-colors"
+        [class]="activeTab() === 'tft' ? 'text-primary' : 'text-secondary hover:text-on-surface'"
+        (click)="setTab('tft')"
+      >
+        Tableau des Flux de Trésorerie (Méthode indirecte interactive)
+        @if (activeTab() === 'tft') {
+          <span class="absolute right-0 bottom-0 left-0 h-[2.5px] rounded-t bg-primary"></span>
+        }
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'analyse'"
+        class="relative pb-3.5 text-body-md font-semibold transition-colors"
+        [class]="activeTab() === 'analyse' ? 'text-primary' : 'text-secondary hover:text-on-surface'"
+        (click)="setTab('analyse')"
+      >
+        Analyse Cash-Flow, Signature (+/-) &amp; Seuil de Sécurité Mensuel
+        @if (activeTab() === 'analyse') {
+          <span class="absolute right-0 bottom-0 left-0 h-[2.5px] rounded-t bg-primary"></span>
+        }
+      </button>
+    </nav>
+
+    @if (isLoading()) {
+      <div class="mb-3">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-surface-container px-2.5 py-1 text-label font-medium text-secondary">
+          <lucide-icon name="loader-2" [size]="13" class="animate-spin"></lucide-icon>
+          Synchronisation…
+        </span>
+      </div>
+    }
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- ONGLET 1 : TABLEAU DES FLUX DE TRÉSORERIE (MÉTHODE INDIRECTE)         -->
+  <!-- ===================================================================== -->
+  @if (activeTab() === 'tft') {
+    <!-- 3 Cartes KPI : A Exploitation / B Investissement / C Financement -->
+    <section class="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <!-- A — Flux d'exploitation -->
+      <div class="card border border-outline-variant/40 p-5 flex flex-col gap-1">
+        <span class="text-badge font-bold tracking-wider text-secondary uppercase">
+          A — FLUX D'EXPLOITATION
+        </span>
+        <div
+          class="tabular text-headline-md font-extrabold tracking-tight"
+          [class]="totalFluxExploitation() >= 0 ? 'text-emerald-700' : 'text-red-600'"
+        >
+          {{ totalFluxExploitation() | fcfa }} FCFA
+        </div>
+        <span class="text-body-sm text-secondary">
+          CAF ({{ fmtCompact(caf()) }}) + Variation BFR ({{ fmtCompact(variationBfr()) }})
+        </span>
+      </div>
+
+      <!-- B — Flux d'investissement -->
+      <div class="card border border-outline-variant/40 p-5 flex flex-col gap-1">
+        <span class="text-badge font-bold tracking-wider text-secondary uppercase">
+          B — FLUX D'INVESTISSEMENT
+        </span>
+        <div
+          class="tabular text-headline-md font-extrabold tracking-tight"
+          [class]="totalFluxInvestissement() >= 0 ? 'text-emerald-700' : 'text-amber-700'"
+        >
+          {{ totalFluxInvestissement() | fcfa }} FCFA
+        </div>
+        <span class="text-body-sm text-secondary">
+          Acquisitions &amp; cessions d'immobilisations
+        </span>
+      </div>
+
+      <!-- C — Flux de financement -->
+      <div class="card border border-outline-variant/40 p-5 flex flex-col gap-1">
+        <span class="text-badge font-bold tracking-wider text-secondary uppercase">
+          C — FLUX DE FINANCEMENT
+        </span>
+        <div
+          class="tabular text-headline-md font-extrabold tracking-tight"
+          [class]="totalFluxFinancement() >= 0 ? 'text-emerald-700' : 'text-red-600'"
+        >
+          {{ totalFluxFinancement() | fcfa }} FCFA
+        </div>
+        <span class="text-body-sm text-secondary">
+          Capital, emprunts &amp; dividendes versés
+        </span>
+      </div>
+    </section>
+
+    <!-- Carte Tableau TFT SYSCOHADA -->
+    <section class="card border border-outline-variant/40 overflow-hidden">
+      <!-- Entête & Bouton Simulation -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/30 px-5 py-3.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-badge font-extrabold tracking-wider text-secondary uppercase">
+            TABLEAU DES FLUX DE TRÉSORERIE SYSCOHADA — TRÉSORERIE OUVERTURE ({{ fmtCompact(tresorerieOuverture()) }} F) → CLÔTURE ({{ fmtCompact(tresorerieCloture()) }} F)
+          </h2>
+          @if (hasOverrides()) {
+            <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-badge font-bold text-blue-700">
+              Simulation active
+            </span>
+          }
+        </div>
+
+        <div class="flex items-center gap-2">
+          @if (hasOverrides() || dsoDeltaDays() !== 0 || dpoDeltaDays() !== 0 || extraCapex() !== 0) {
+            <button
+              type="button"
+              (click)="resetSimulation()"
+              class="inline-flex items-center gap-1 rounded-lg border border-outline-variant/60 bg-white px-3 py-1.5 text-body-sm font-semibold text-secondary hover:text-error transition-colors"
+            >
+              <lucide-icon name="refresh-ccw" [size]="13"></lucide-icon>
+              Réinitialiser
+            </button>
+          }
+
+          <button
+            type="button"
+            (click)="toggleSimulation()"
+            class="inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-body-sm font-semibold transition-all"
+            [class]="
+              simulationMode()
+                ? 'border-primary bg-primary text-white shadow-xs hover:bg-primary/90'
+                : 'border-outline-variant/60 bg-white text-on-surface hover:bg-surface-container-low'
+            "
+          >
+            {{ simulationMode() ? 'Terminer Simulation' : 'Ajuster / Simuler Flux' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Table TFT -->
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <tr class="border-b border-outline-variant/40 bg-surface-container-low/40 text-badge font-bold tracking-wider text-secondary uppercase">
+              <th class="py-2.5 pl-5 pr-3">RUBRIQUE DES FLUX</th>
+              <th class="py-2.5 px-3 text-right w-48">MONTANT (FCFA)</th>
+              <th class="py-2.5 pl-3 pr-5 text-right w-28">ABRÉGÉ</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-outline-variant/20 text-body-sm">
+            <!-- ==================== SECTION A : EXPLOITATION ==================== -->
+            <tr class="bg-blue-50/45">
+              <td colspan="3" class="py-2.5 pl-5 pr-5 text-badge font-extrabold tracking-wider text-primary uppercase">
+                A — FLUX DE TRÉSORERIE PROVENANT DE L'EXPLOITATION
+              </td>
+            </tr>
+
+            <tr>
+              <td class="py-2.5 pl-6 pr-3 text-on-surface">Résultat net de l'exercice</td>
+              <td class="py-2.5 px-3 text-right tabular font-bold text-on-surface">
+                {{ resultatNet() | fcfa }}
+              </td>
+              <td class="py-2.5 pl-3 pr-5 text-right tabular text-secondary">
+                {{ fmtCompact(resultatNet()) }}
+              </td>
+            </tr>
+
+            <tr>
+              <td class="py-2.5 pl-6 pr-3 text-on-surface">
+                + Dotations aux amortissements et provisions (68–69)
+              </td>
+              <td class="py-2.5 px-3 text-right tabular font-bold text-on-surface">
+                {{ dotationsNettes() | fcfa }}
+              </td>
+              <td class="py-2.5 pl-3 pr-5 text-right tabular text-secondary">
+                {{ fmtCompact(dotationsNettes()) }}
+              </td>
+            </tr>
+
+            <tr class="bg-surface-container-low/30">
+              <td class="py-2.5 pl-6 pr-3 font-bold text-on-surface">
+                = Capacité d'Autofinancement (CAF)
+              </td>
+              <td
+                class="py-2.5 px-3 text-right tabular font-extrabold"
+                [class]="caf() >= 0 ? 'text-emerald-700' : 'text-red-600'"
+              >
+                {{ caf() | fcfa }}
+              </td>
+              <td class="py-2.5 pl-3 pr-5 text-right tabular font-bold text-on-surface">
+                {{ fmtCompact(caf()) }}
+              </td>
+            </tr>
+
+            @for (line of exploitationLines(); track line.key) {
+              <tr
+                class="cursor-pointer transition-colors hover:bg-surface-container-low/50"
+                (click)="toggleLine(line.key, $event)"
+              >
+                <td class="py-2.5 pl-6 pr-3 text-on-surface-variant">
+                  <span class="inline-flex items-center gap-2">
+                    <span class="text-[9px] text-primary">
+                      {{ isLineExpanded(line.key) ? '▼' : '▶' }}
+                    </span>
+                    <span>{{ line.label }}</span>
+                  </span>
+                </td>
+                <td class="py-2 px-3 text-right">
+                  @if (simulationMode()) {
+                    <input
+                      type="number"
+                      class="w-36 rounded-md border border-outline-variant/70 bg-white px-2.5 py-1 text-right tabular text-body-sm font-bold text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+                      [ngModel]="line.value"
+                      (ngModelChange)="updateFxLine(line.key, $event)"
+                      (click)="$event.stopPropagation()"
+                    />
+                  } @else {
+                    <span class="tabular font-bold text-on-surface">{{ line.value | fcfa }}</span>
+                  }
+                </td>
+                <td class="py-2.5 pl-3 pr-5 text-right tabular text-secondary">
+                  {{ fmtCompact(line.value) }}
+                </td>
+              </tr>
+
+              @if (isLineExpanded(line.key)) {
+                <tr class="bg-surface-container-low/35">
+                  <td colspan="3" class="py-2.5 pl-11 pr-6">
+                    @if (line.details.length === 0) {
+                      <p class="text-xs italic text-secondary">{{ line.emptyMessage }}</p>
+                    } @else {
+                      <div class="rounded-lg border border-outline-variant/30 bg-white divide-y divide-outline-variant/20">
+                        @for (d of line.details; track $index) {
+                          <div class="flex items-center justify-between gap-3 px-3 py-1.5 text-xs">
+                            <span class="truncate text-secondary">
+                              @if (d.date) {
+                                <span class="tabular font-semibold text-on-surface-variant">{{ d.date }}</span> ·
+                              }
+                              @if (d.compte) {
+                                <span class="tabular font-bold text-primary">{{ d.compte }}</span> ·
+                              }
+                              {{ d.libelle || d.piece }}
+                            </span>
+                            <span class="tabular shrink-0 font-bold text-on-surface">
+                              {{ d.montant | fcfa }} FCFA
+                            </span>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+
+            <!-- Total A -->
+            <tr class="bg-blue-50/85 font-extrabold text-primary">
+              <td class="py-3 pl-5 pr-3">Total A — Flux d'exploitation</td>
+              <td class="py-3 px-3 text-right tabular">{{ totalFluxExploitation() | fcfa }}</td>
+              <td class="py-3 pl-3 pr-5 text-right tabular">{{ fmtCompact(totalFluxExploitation()) }}</td>
+            </tr>
+
+            <!-- ==================== SECTION B : INVESTISSEMENT ==================== -->
+            <tr class="bg-orange-50/45">
+              <td colspan="3" class="py-2.5 pl-5 pr-5 text-badge font-extrabold tracking-wider text-orange-700 uppercase">
+                B — FLUX DE TRÉSORERIE PROVENANT DE L'INVESTISSEMENT
+              </td>
+            </tr>
+
+            @for (line of investissementLines(); track line.key) {
+              <tr
+                class="cursor-pointer transition-colors hover:bg-surface-container-low/50"
+                (click)="toggleLine(line.key, $event)"
+              >
+                <td class="py-2.5 pl-6 pr-3 text-on-surface-variant">
+                  <span class="inline-flex items-center gap-2">
+                    <span class="text-[9px] text-orange-600">
+                      {{ isLineExpanded(line.key) ? '▼' : '▶' }}
+                    </span>
+                    <span>{{ line.label }}</span>
+                  </span>
+                </td>
+                <td class="py-2 px-3 text-right">
+                  @if (simulationMode()) {
+                    <input
+                      type="number"
+                      class="w-36 rounded-md border border-outline-variant/70 bg-white px-2.5 py-1 text-right tabular text-body-sm font-bold text-on-surface focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+                      [ngModel]="line.value"
+                      (ngModelChange)="updateFxLine(line.key, $event)"
+                      (click)="$event.stopPropagation()"
+                    />
+                  } @else {
+                    <span class="tabular font-bold text-on-surface">{{ line.value | fcfa }}</span>
+                  }
+                </td>
+                <td class="py-2.5 pl-3 pr-5 text-right tabular text-secondary">
+                  {{ fmtCompact(line.value) }}
+                </td>
+              </tr>
+
+              @if (isLineExpanded(line.key)) {
+                <tr class="bg-surface-container-low/35">
+                  <td colspan="3" class="py-2.5 pl-11 pr-6">
+                    @if (line.details.length === 0) {
+                      <p class="text-xs italic text-secondary">{{ line.emptyMessage }}</p>
+                    } @else {
+                      <div class="rounded-lg border border-outline-variant/30 bg-white divide-y divide-outline-variant/20">
+                        @for (d of line.details; track $index) {
+                          <div class="flex items-center justify-between gap-3 px-3 py-1.5 text-xs">
+                            <span class="truncate text-secondary">
+                              @if (d.date) {
+                                <span class="tabular font-semibold text-on-surface-variant">{{ d.date }}</span> ·
+                              }
+                              @if (d.compte) {
+                                <span class="tabular font-bold text-orange-700">{{ d.compte }}</span> ·
+                              }
+                              {{ d.libelle || d.piece }}
+                            </span>
+                            <span class="tabular shrink-0 font-bold text-on-surface">
+                              {{ d.montant | fcfa }} FCFA
+                            </span>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+
+            <!-- Total B -->
+            <tr class="bg-orange-50/90 font-extrabold text-orange-800">
+              <td class="py-3 pl-5 pr-3">Total B — Flux d'investissement</td>
+              <td class="py-3 px-3 text-right tabular">{{ totalFluxInvestissement() | fcfa }}</td>
+              <td class="py-3 pl-3 pr-5 text-right tabular">{{ fmtCompact(totalFluxInvestissement()) }}</td>
+            </tr>
+
+            <!-- ==================== SECTION C : FINANCEMENT ==================== -->
+            <tr class="bg-emerald-50/45">
+              <td colspan="3" class="py-2.5 pl-5 pr-5 text-badge font-extrabold tracking-wider text-emerald-800 uppercase">
+                C — FLUX DE TRÉSORERIE PROVENANT DU FINANCEMENT
+              </td>
+            </tr>
+
+            @for (line of financementLines(); track line.key) {
+              <tr
+                class="cursor-pointer transition-colors hover:bg-surface-container-low/50"
+                (click)="toggleLine(line.key, $event)"
+              >
+                <td class="py-2.5 pl-6 pr-3 text-on-surface-variant">
+                  <span class="inline-flex items-center gap-2">
+                    <span class="text-[9px] text-emerald-700">
+                      {{ isLineExpanded(line.key) ? '▼' : '▶' }}
+                    </span>
+                    <span>{{ line.label }}</span>
+                  </span>
+                </td>
+                <td class="py-2 px-3 text-right">
+                  @if (simulationMode()) {
+                    <input
+                      type="number"
+                      class="w-36 rounded-md border border-outline-variant/70 bg-white px-2.5 py-1 text-right tabular text-body-sm font-bold text-on-surface focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                      [ngModel]="line.value"
+                      (ngModelChange)="updateFxLine(line.key, $event)"
+                      (click)="$event.stopPropagation()"
+                    />
+                  } @else {
+                    <span class="tabular font-bold text-on-surface">{{ line.value | fcfa }}</span>
+                  }
+                </td>
+                <td class="py-2.5 pl-3 pr-5 text-right tabular text-secondary">
+                  {{ fmtCompact(line.value) }}
+                </td>
+              </tr>
+
+              @if (isLineExpanded(line.key)) {
+                <tr class="bg-surface-container-low/35">
+                  <td colspan="3" class="py-2.5 pl-11 pr-6">
+                    @if (line.details.length === 0) {
+                      <p class="text-xs italic text-secondary">{{ line.emptyMessage }}</p>
+                    } @else {
+                      <div class="rounded-lg border border-outline-variant/30 bg-white divide-y divide-outline-variant/20">
+                        @for (d of line.details; track $index) {
+                          <div class="flex items-center justify-between gap-3 px-3 py-1.5 text-xs">
+                            <span class="truncate text-secondary">
+                              @if (d.date) {
+                                <span class="tabular font-semibold text-on-surface-variant">{{ d.date }}</span> ·
+                              }
+                              @if (d.compte) {
+                                <span class="tabular font-bold text-emerald-700">{{ d.compte }}</span> ·
+                              }
+                              {{ d.libelle || d.piece }}
+                            </span>
+                            <span class="tabular shrink-0 font-bold text-on-surface">
+                              {{ d.montant | fcfa }} FCFA
+                            </span>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+
+            <!-- Total C -->
+            <tr class="bg-emerald-50/85 font-extrabold text-emerald-800">
+              <td class="py-3 pl-5 pr-3">Total C — Flux de financement</td>
+              <td class="py-3 px-3 text-right tabular">{{ totalFluxFinancement() | fcfa }}</td>
+              <td class="py-3 pl-3 pr-5 text-right tabular">{{ fmtCompact(totalFluxFinancement()) }}</td>
+            </tr>
+
+            <!-- Ligne finale : TRÉSORERIE À LA CLÔTURE -->
+            <tr class="bg-emerald-100/80 font-extrabold text-emerald-950 border-t border-emerald-200">
+              <td class="py-3.5 pl-5 pr-3">
+                TRÉSORERIE À LA CLÔTURE (Ouverture {{ fmtCompact(tresorerieOuverture()) }} + Variation {{ fmtCompact(variationTresorerie()) }})
+              </td>
+              <td class="py-3.5 px-3 text-right tabular">{{ tresorerieCloture() | fcfa }} FCFA</td>
+              <td class="py-3.5 pl-3 pr-5 text-right tabular">{{ fmtCompact(tresorerieCloture()) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Simulateur Interactif What-If (Stress-Test Trésorerie & DSO/DPO/CAPEX) -->
+    <section class="card border border-outline-variant/40 p-5 flex flex-col gap-4">
+      <div>
+        <h3 class="text-badge font-extrabold tracking-wider text-primary uppercase">
+          SIMULATEUR INTERACTIF WHAT-IF (STRESS-TEST TRÉSORERIE &amp; DSO/DPO/CAPEX)
+        </h3>
+        <p class="mt-0.5 text-body-sm text-secondary">
+          Simulez l'impact immédiat d'une variation des délais clients/fournisseurs ou d'un
+          investissement additionnel sur la trésorerie finale.
+        </p>
+      </div>
+
+      <!-- 3 Sliders -->
+      <div class="grid grid-cols-1 gap-3.5 lg:grid-cols-3">
+        <!-- DSO -->
+        <div class="rounded-xl border border-outline-variant/40 bg-white p-3.5 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2 text-body-sm">
+            <label for="tft-dso-slider" class="font-bold text-on-surface">Délai Clients (DSO) :</label>
+            <span class="tabular font-bold" [class]="dsoCashImpact() >= 0 ? 'text-emerald-700' : 'text-red-600'">
+              {{ dsoDeltaDays() }} j ({{ fmtSignedShort(dsoCashImpact()) }})
+            </span>
+          </div>
+          <input
+            id="tft-dso-slider"
+            type="range"
+            min="-30"
+            max="60"
+            step="5"
+            class="w-full accent-primary h-1.5 rounded-lg cursor-pointer"
+            [value]="dsoDeltaDays()"
+            (input)="dsoDeltaDays.set(+$any($event.target).value)"
+          />
+        </div>
+
+        <!-- DPO -->
+        <div class="rounded-xl border border-outline-variant/40 bg-white p-3.5 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2 text-body-sm">
+            <label for="tft-dpo-slider" class="font-bold text-on-surface">Délai Fournisseurs (DPO) :</label>
+            <span class="tabular font-bold" [class]="dpoCashImpact() >= 0 ? 'text-emerald-700' : 'text-red-600'">
+              {{ dpoDeltaDays() }} j ({{ fmtSignedShort(dpoCashImpact()) }})
+            </span>
+          </div>
+          <input
+            id="tft-dpo-slider"
+            type="range"
+            min="-30"
+            max="60"
+            step="5"
+            class="w-full accent-emerald-600 h-1.5 rounded-lg cursor-pointer"
+            [value]="dpoDeltaDays()"
+            (input)="dpoDeltaDays.set(+$any($event.target).value)"
+          />
+        </div>
+
+        <!-- CAPEX -->
+        <div class="rounded-xl border border-outline-variant/40 bg-white p-3.5 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2 text-body-sm">
+            <label for="tft-capex-slider" class="font-bold text-on-surface">CAPEX additionnel :</label>
+            <span class="tabular font-bold text-orange-700">
+              -{{ extraCapex() | fcfa }} FCFA
+            </span>
+          </div>
+          <input
+            id="tft-capex-slider"
+            type="range"
+            min="0"
+            max="50000000"
+            step="500000"
+            class="w-full accent-orange-600 h-1.5 rounded-lg cursor-pointer"
+            [value]="extraCapex()"
+            (input)="extraCapex.set(+$any($event.target).value)"
+          />
+        </div>
+      </div>
+
+      <!-- 3 Cartes résultats What-If -->
+      <div class="grid grid-cols-1 gap-3.5 lg:grid-cols-3">
+        <div class="flex items-center justify-between rounded-xl border border-outline-variant/40 bg-surface-container-low/40 px-4 py-3 text-body-sm">
+          <span class="text-secondary font-medium">Impact Net BFR &amp; CAPEX :</span>
+          <span class="tabular font-extrabold" [class]="whatIfNetImpact() >= 0 ? 'text-on-surface' : 'text-red-600'">
+            {{ whatIfNetImpact() | fcfa }} FCFA
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between rounded-xl border border-outline-variant/40 bg-surface-container-low/40 px-4 py-3 text-body-sm">
+          <span class="text-secondary font-medium">Free Cash Flow Simulé :</span>
+          <span class="tabular font-extrabold" [class]="simulatedFreeCashFlow() >= 0 ? 'text-on-surface' : 'text-red-600'">
+            {{ simulatedFreeCashFlow() | fcfa }} FCFA
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/75 px-4 py-3 text-body-sm">
+          <span class="font-bold text-emerald-900">Trésorerie Finale Simulée :</span>
+          <span class="tabular font-extrabold" [class]="simulatedClosingCash() >= 0 ? 'text-emerald-800' : 'text-red-600'">
+            {{ simulatedClosingCash() | fcfa }} FCFA
+          </span>
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- ===================================================================== -->
+  <!-- ONGLET 2 : ANALYSE CASH-FLOW, SIGNATURE (+/-) & SEUIL MENSUEL         -->
+  <!-- ===================================================================== -->
+  @if (activeTab() === 'analyse') {
+    <!-- Signature Cash-Flow + 3 KPIs -->
+    <section class="grid grid-cols-1 gap-4 lg:grid-cols-4">
+      <div class="card border border-outline-variant/40 p-5 flex flex-col justify-between gap-2 lg:col-span-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-badge font-bold tracking-wider text-secondary uppercase">
+            SIGNATURE CASH-FLOW (A / B / C)
+          </span>
+          <span
+            class="rounded-full px-3 py-0.5 tabular text-label font-extrabold"
+            [class]="
+              cashSignature().tone === 'emerald'
+                ? 'bg-emerald-100 text-emerald-800'
+                : cashSignature().tone === 'amber'
+                  ? 'bg-amber-100 text-amber-800'
+                  : cashSignature().tone === 'red'
+                    ? 'bg-red-100 text-red-700'
+                    : 'bg-blue-100 text-blue-800'
+            "
+          >
+            {{ cashSignature().code }}
+          </span>
+        </div>
+        <h2 class="text-headline-sm font-bold text-on-surface">{{ cashSignature().title }}</h2>
+        <p class="text-body-sm text-secondary leading-relaxed">{{ cashSignature().diagnosis }}</p>
+      </div>
+
+      <div class="card border border-outline-variant/40 p-5 flex flex-col justify-between gap-1.5">
+        <span class="text-badge font-bold tracking-wider text-secondary uppercase">
+          FREE CASH FLOW (A + B)
+        </span>
+        <div
+          class="tabular text-headline-md font-extrabold"
+          [class]="freeCashFlow() >= 0 ? 'text-emerald-700' : 'text-red-600'"
+        >
+          {{ freeCashFlow() | fcfa }} FCFA
+        </div>
+        <span class="text-xs text-secondary">
+          Conversion EBE → Cash : <strong class="tabular text-on-surface">{{ cashConversionRate() | num: 1 }} %</strong>
+        </span>
+      </div>
+
+      <div class="card border border-outline-variant/40 p-5 flex flex-col justify-between gap-1.5">
+        <span class="text-badge font-bold tracking-wider text-secondary uppercase">
+          SEUIL DE SÉCURITÉ MENSUEL
+        </span>
+        <div class="tabular text-headline-md font-extrabold text-primary">
+          {{ monthlySafetyThreshold() | fcfa }} FCFA
+        </div>
+        <span class="text-xs text-secondary">
+          Autonomie estimée : <strong class="tabular text-on-surface">{{ cashAutonomyMonths() | num: 1 }} mois</strong>
+        </span>
+      </div>
+    </section>
+
+    <!-- Trajectoire Mensuelle de Trésorerie (12 mois) -->
+    <section class="card border border-outline-variant/40 p-5 flex flex-col gap-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-badge font-extrabold tracking-wider text-secondary uppercase">
+            PROFIL MENSUEL DE TRÉSORERIE &amp; VARIATION NETTE (12 MOIS)
+          </h2>
+          <p class="text-body-sm text-secondary mt-0.5">
+            Évolution mensuelle du solde de trésorerie clôture et des flux nets issus de l'API enrichie.
+          </p>
+        </div>
+      </div>
+
+      <!-- Barres 12 mois -->
+      <div class="grid grid-cols-12 items-end gap-2 h-44 rounded-xl border border-outline-variant/30 bg-surface-container-low/40 px-3 pt-5 pb-3">
+        @for (m of fluxData().monthlyProfile; track m.month) {
+          <div class="flex flex-col items-center justify-end gap-1.5 h-full">
+            <div class="flex items-end justify-center gap-1 w-full flex-1">
+              <div
+                class="w-3 rounded-t transition-all duration-300"
+                [style.height.%]="monthBarHeight(m.closingCash)"
+                [class]="m.closingCash >= 0 ? 'bg-primary' : 'bg-red-500'"
+                [title]="m.month + ' — Clôture : ' + (m.closingCash | fcfa) + ' FCFA'"
+              ></div>
+              <div
+                class="w-2 rounded-t transition-all duration-300"
+                [style.height.%]="monthBarHeight(m.delta)"
+                [class]="m.delta >= 0 ? 'bg-emerald-500' : 'bg-orange-400'"
+                [title]="m.month + ' — Variation : ' + (m.delta | fcfa) + ' FCFA'"
+              ></div>
+            </div>
+            <span class="text-[11px] font-semibold text-secondary">{{ m.month }}</span>
+          </div>
+        }
+      </div>
+
+      <!-- Tableau mensuel détaillé -->
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-body-sm">
+          <thead>
+            <tr class="border-b border-outline-variant/40 text-badge font-bold tracking-wider text-secondary uppercase">
+              <th class="py-2 pr-3">Mois</th>
+              <th class="py-2 px-3 text-right">CA Mensuel</th>
+              <th class="py-2 px-3 text-right">Charges Totales</th>
+              <th class="py-2 px-3 text-right">Variation Cash (Δ)</th>
+              <th class="py-2 pl-3 text-right">Trésorerie Clôture</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant/20">
+            @for (m of fluxData().monthlyProfile; track m.month) {
+              <tr class="hover:bg-surface-container-low/40">
+                <td class="py-2 pr-3 font-semibold text-on-surface">{{ m.month }}</td>
+                <td class="py-2 px-3 text-right tabular text-on-surface-variant">{{ m.ca | fcfa }}</td>
+                <td class="py-2 px-3 text-right tabular text-on-surface-variant">{{ m.chargesTotal | fcfa }}</td>
+                <td
+                  class="py-2 px-3 text-right tabular font-bold"
+                  [class]="m.delta >= 0 ? 'text-emerald-700' : 'text-red-600'"
+                >
+                  {{ m.delta | fcfa: true }}
+                </td>
+                <td
+                  class="py-2 pl-3 text-right tabular font-extrabold"
+                  [class]="m.closingCash >= 0 ? 'text-primary' : 'text-red-600'"
+                >
+                  {{ m.closingCash | fcfa }} FCFA
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

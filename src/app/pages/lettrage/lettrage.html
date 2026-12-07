@@ -1,0 +1,190 @@
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <div class="flex items-center gap-2">
+        <span
+          class="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-primary uppercase tracking-wider"
+        >
+          Rapprochement &amp; Fiscalité
+        </span>
+        <span class="text-xs font-mono text-secondary">{{ fin.entity.name }}</span>
+      </div>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-on-surface">
+        Lettrage Auxiliaire &amp; Liquidation TVA
+      </h1>
+      <p class="text-sm text-secondary">
+        Rapprochement Débit/Crédit 1-to-1 des comptes auxiliaires (4111 / 4011) et liquidation
+        mensuelle de TVA OHADA.
+      </p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <!-- Auto-Lettering Card -->
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Lettrage Auxiliaire (4111 / 4011)</h2>
+          <p class="text-xs text-secondary">
+            Rapprochement Débit/Crédit des factures et règlements
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="runAutoLettering()"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-primary/90 cursor-pointer"
+        >
+          <lucide-icon name="wand-2" [size]="14" />
+          <span>Lettrage Auto 1-to-1</span>
+        </button>
+      </div>
+
+      @if (thirdPartyOptions().length > 0) {
+        <div class="mb-4">
+          <app-select
+            label="Tiers cible pour le lettrage automatique"
+            [options]="thirdPartyOptions()"
+            [value]="selectedThirdPartyId()"
+            (valueChange)="selectedThirdPartyId.set($event ?? null)"
+            placeholder="Sélectionner un tiers..."
+            searchPlaceholder="Rechercher un client ou fournisseur..."
+            [searchable]="true"
+            size="sm"
+          />
+        </div>
+      }
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead
+            class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary"
+          >
+            <tr>
+              <th class="pb-2 pr-3">Code Lettrage</th>
+              <th class="pb-2 pr-3">Tiers</th>
+              <th class="pb-2 pr-3">Lignes</th>
+              <th class="pb-2 text-right">Date</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (lt of letterings(); track lt.id) {
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-2.5 pr-3 font-mono font-bold text-primary">
+                  {{ lt.letter_code }}
+                </td>
+                <td class="py-2.5 pr-3 font-medium">
+                  {{ lt.third_party_name || 'Tiers auxiliaire' }}
+                </td>
+                <td class="py-2.5 pr-3">{{ lt.lines_count }} écritures</td>
+                <td class="py-2.5 text-right text-secondary">
+                  {{ lt.reconciled_at.slice(0, 10) }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="py-6 text-center text-xs text-secondary">
+                  Aucun groupe de lettrage enregistré. Lancez le lettrage automatique 1-to-1.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Monthly VAT Declaration & Liquidation -->
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 class="text-sm font-bold text-slate-900">
+        Liquidation Mensuelle de TVA OHADA (18% / 9%)
+      </h2>
+      <p class="text-xs text-secondary">
+        Calcul TVA collectée (443) - TVA déductible (445) = TVA à décaisser (4441)
+      </p>
+
+      <div class="mt-4 flex flex-wrap items-end gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700">Mois</label>
+          <input
+            type="number"
+            [(ngModel)]="vatMonth"
+            min="1"
+            max="12"
+            class="mt-1 w-24 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700">Année</label>
+          <input
+            type="number"
+            [(ngModel)]="vatYear"
+            min="2024"
+            max="2027"
+            class="mt-1 w-28 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs"
+          />
+        </div>
+        <button
+          type="button"
+          (click)="calculateVat()"
+          class="rounded-xl bg-navy px-3.5 py-2 text-xs font-bold text-white hover:bg-navy-raised cursor-pointer"
+        >
+          Calculer TVA
+        </button>
+        <button
+          type="button"
+          (click)="postVatLiquidation()"
+          class="rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-white hover:bg-primary/90 cursor-pointer"
+        >
+          Comptabiliser Liquidation (OD)
+        </button>
+      </div>
+
+      <div class="overflow-x-auto mt-4">
+        <table class="w-full text-left text-xs">
+          <thead
+            class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary"
+          >
+            <tr>
+              <th class="pb-2 pr-3">Période</th>
+              <th class="pb-2 pr-3 text-right">TVA Collectée</th>
+              <th class="pb-2 pr-3 text-right">TVA Déductible</th>
+              <th class="pb-2 pr-3 text-right">Net à Payer</th>
+              <th class="pb-2 text-right">Statut</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (v of vatDeclarations(); track v.id) {
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-2.5 pr-3 font-mono font-bold">
+                  {{ v.period_month }}/{{ v.period_year }}
+                </td>
+                <td class="py-2.5 pr-3 text-right font-mono">
+                  {{ v.total_collected_goods || '0.00' }}
+                </td>
+                <td class="py-2.5 pr-3 text-right font-mono">
+                  {{ v.total_deductible_goods || '0.00' }}
+                </td>
+                <td class="py-2.5 pr-3 text-right font-mono font-bold text-primary">
+                  {{ v.net_vat_due || '0.00' }} FCFA
+                </td>
+                <td class="py-2.5 text-right">
+                  <span
+                    class="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-primary"
+                  >
+                    {{ v.status_label || v.status }}
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="py-6 text-center text-xs text-secondary">
+                  Aucune déclaration de TVA pour cette période. Cliquez sur « Calculer TVA ».
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

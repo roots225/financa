@@ -8,7 +8,7 @@ import { FORMAT_PIPES } from '../../core/format';
 import { ToastService } from '../../core/toast.service';
 import { LucideIconComponent } from '../../core/lucide-icon.component';
 
-export type TabType = 'cr' | 'sig' | 'tft' | 'mensuel' | 'bilan';
+export type TabType = 'sig' | 'mensuel' | 'bilan';
 
 const DEFAULT_MONTHS = [
   { name: 'Jan', prod: 4.8, charges: 3.8, pHeight: '62%', cHeight: '50%' },
@@ -38,12 +38,12 @@ export class EtatsFinanciersPage {
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
 
-  readonly activeTab = signal<TabType>('cr');
+  readonly activeTab = signal<TabType>('bilan');
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const tab = params.get('tab') as TabType | null;
-      if (tab && (['cr', 'sig', 'tft', 'mensuel', 'bilan'] as const).includes(tab)) {
+      if (tab && (['sig', 'mensuel', 'bilan'] as const).includes(tab)) {
         this.activeTab.set(tab);
       }
     });

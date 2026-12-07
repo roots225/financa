@@ -103,13 +103,12 @@ export class App {
           icon: 'scale',
         },
         {
-          id: 'tiers-plan-comptable',
-          path: '/tiers-plan-comptable',
-          label: 'Tiers & Lettrage',
-          icon: 'table',
-          queryParams: { tab: 'third-parties' },
-          defaultTab: true,
+          id: 'lettrage',
+          path: '/lettrage',
+          label: 'Lettrage & TVA',
+          icon: 'check-check',
         },
+
         {
           id: 'ventes-facturation',
           path: '/ventes-facturation',
@@ -151,8 +150,14 @@ export class App {
         {
           id: 'plan-syscohada',
           path: '/plan-syscohada',
-          label: 'Plan SYSCOHADA',
+          label: 'SYSCOHADA',
           icon: 'book-open',
+        },
+        {
+          id: 'tiers-plan-comptable',
+          path: '/tiers-plan-comptable',
+          label: 'Tiers auxiliaires',
+          icon: 'table',
         },
         {
           id: 'packs',
@@ -197,18 +202,15 @@ export class App {
             },
             {
               id: 'compte-resultat',
-              path: '/etats-financiers',
+              path: '/compte-resultat',
               label: 'Compte de résultat',
               icon: 'bar-chart-3',
-              queryParams: { tab: 'cr' },
-              defaultTab: true,
             },
             {
               id: 'flux-tresorerie',
-              path: '/etats-financiers',
+              path: '/flux-tresorerie',
               label: 'Flux de trésorerie',
               icon: 'git-branch',
-              queryParams: { tab: 'tft' },
             },
           ],
         },

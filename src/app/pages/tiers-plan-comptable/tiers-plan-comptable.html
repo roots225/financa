@@ -1,0 +1,499 @@
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <div class="flex items-center gap-2">
+        <span
+          class="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-primary uppercase tracking-wider"
+        >
+          Référentiel OHADA &amp; Auxiliaire
+        </span>
+        <span class="text-xs font-mono text-secondary">{{ fin.entity.name }}</span>
+      </div>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-on-surface">Tiers Auxiliaires</h1>
+      <p class="text-sm text-secondary">
+        Gestion des clients (4111) et fournisseurs (4011) avec numérotation séquentielle automatique
+        des comptes auxiliaires.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <span
+        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs"
+      >
+        <lucide-icon name="user-check" [size]="15" class="text-primary" />
+        <span>{{ totalCount() }} tiers</span>
+      </span>
+
+      <button
+        type="button"
+        (click)="openCreateDialog()"
+        class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-primary/90 transition-colors cursor-pointer"
+      >
+        <lucide-icon name="plus" [size]="15" />
+        <span>Nouveau tiers</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Full-width Third Parties Card -->
+  <div class="w-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <!-- Toolbar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div class="flex items-center gap-2">
+        <h2 class="text-sm font-bold text-slate-900">
+          Liste des Tiers Auxiliaires ({{ totalCount() }})
+        </h2>
+        @if (isLoading()) {
+          <span class="inline-flex items-center gap-1 text-xs text-secondary">
+            <lucide-icon name="loader-2" [size]="13" class="animate-spin" />
+            Chargement…
+          </span>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+        <!-- Search Input -->
+        <div class="relative flex-1 sm:flex-initial">
+          <lucide-icon
+            name="search"
+            [size]="14"
+            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            type="search"
+            [(ngModel)]="partySearch"
+            (ngModelChange)="onSearchChange()"
+            placeholder="Rechercher nom, code 4111/4011..."
+            class="w-full sm:w-72 rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 py-2 text-xs focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </div>
+
+        <!-- Unified Filter Dropdown -->
+        <div #filterMenuRef class="relative">
+          <button
+            type="button"
+            (click)="toggleFilters()"
+            [attr.aria-expanded]="filtersOpen()"
+            aria-haspopup="true"
+            class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all cursor-pointer"
+            [class]="
+              filtersOpen() || activeFilterCount() > 0
+                ? 'border-primary bg-primary/5 text-primary shadow-xs'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            "
+          >
+            <lucide-icon name="filter" [size]="14" />
+            <span>Filtres</span>
+            @if (activeFilterCount() > 0) {
+              <span
+                class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white"
+              >
+                {{ activeFilterCount() }}
+              </span>
+            }
+            <lucide-icon
+              name="chevron-down"
+              [size]="14"
+              class="transition-transform duration-150"
+              [class.rotate-180]="filtersOpen()"
+            />
+          </button>
+
+          @if (filtersOpen()) {
+            <div
+              class="absolute right-0 z-30 mt-2 w-[320px] sm:w-[380px] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl"
+            >
+              <!-- Dropdown Header -->
+              <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3.5">
+                <div class="flex items-center gap-2">
+                  <lucide-icon name="sliders-horizontal" [size]="14" class="text-primary" />
+                  <span class="text-xs font-bold text-slate-900">Filtres Tiers Auxiliaires</span>
+                </div>
+                <span class="text-[11px] text-secondary">
+                  {{ totalCount() }} résultat{{ totalCount() > 1 ? 's' : '' }}
+                </span>
+              </div>
+
+              <!-- Filter Controls -->
+              <div class="space-y-3.5">
+                <!-- 1. Type de tiers (party_type) -->
+                <div>
+                  <app-select
+                    label="Type de tiers"
+                    [options]="partyTypeOptions"
+                    [value]="draftPartyType()"
+                    (valueChange)="draftPartyType.set($event ?? null)"
+                    placeholder="Tous (Clients & Fournisseurs)"
+                    searchPlaceholder="Client ou Fournisseur..."
+                    [searchable]="false"
+                    [clearable]="true"
+                    size="sm"
+                  />
+                </div>
+
+                <!-- 2. Statut (is_active) -->
+                <div>
+                  <app-select
+                    label="Statut d'activité"
+                    [options]="activeStatusOptions"
+                    [value]="draftActive()"
+                    (valueChange)="draftActive.set($event ?? 'all')"
+                    placeholder="Tous les statuts"
+                    [searchable]="false"
+                    size="sm"
+                  />
+                </div>
+
+                <!-- 3. Tri (ordering) -->
+                <div>
+                  <app-select
+                    label="Trier par"
+                    [options]="orderingOptions"
+                    [value]="draftOrdering()"
+                    (valueChange)="draftOrdering.set($event || 'code')"
+                    placeholder="Compte auxiliaire (croissant)"
+                    [searchable]="false"
+                    size="sm"
+                  />
+                </div>
+              </div>
+
+              <!-- Dropdown Footer : Réinitialiser / Annuler / Appliquer -->
+              <div class="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                <button
+                  type="button"
+                  (click)="resetFilters()"
+                  class="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+                >
+                  <lucide-icon name="refresh-ccw" [size]="13" />
+                  <span>Réinitialiser</span>
+                </button>
+
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    (click)="cancelFilters()"
+                    class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    (click)="applyFilters()"
+                    class="rounded-xl bg-primary px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-primary/90 transition-colors cursor-pointer"
+                  >
+                    Appliquer
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Filter Chips -->
+    @if (activeFilterCount() > 0) {
+      <div class="mb-4 flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
+        <span class="text-[11px] font-semibold text-secondary">Filtres actifs :</span>
+
+        @if (selectedPartyTypeLabel(); as typeLabel) {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary"
+          >
+            {{ typeLabel }}
+            <button
+              type="button"
+              (click)="clearPartyTypeFilter()"
+              aria-label="Retirer le filtre type"
+              class="hover:text-slate-900 cursor-pointer"
+            >
+              <lucide-icon name="x" [size]="12" />
+            </button>
+          </span>
+        }
+
+        @if (activeFilter() !== 'all') {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-800"
+          >
+            {{ activeFilter() === 'true' ? 'Actifs uniquement' : 'Inactifs uniquement' }}
+            <button
+              type="button"
+              (click)="clearActiveFilter()"
+              aria-label="Retirer le filtre statut"
+              class="hover:text-slate-900 cursor-pointer"
+            >
+              <lucide-icon name="x" [size]="12" />
+            </button>
+          </span>
+        }
+
+        @if (selectedOrderingLabel(); as ordLabel) {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700"
+          >
+            Tri : {{ ordLabel }}
+            <button
+              type="button"
+              (click)="clearOrderingFilter()"
+              aria-label="Réinitialiser le tri"
+              class="hover:text-slate-900 cursor-pointer"
+            >
+              <lucide-icon name="x" [size]="12" />
+            </button>
+          </span>
+        }
+
+        <button
+          type="button"
+          (click)="resetFilters()"
+          class="ml-auto text-[11px] font-bold text-secondary hover:text-primary cursor-pointer"
+        >
+          Tout effacer
+        </button>
+      </div>
+    }
+
+    <!-- Table -->
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary">
+          <tr>
+            <th class="pb-2 pr-3">Compte Auxiliaire</th>
+            <th class="pb-2 pr-3">Raison Sociale</th>
+            <th class="pb-2 pr-3">Type</th>
+            <th class="pb-2 pr-3">Statut</th>
+            <th class="pb-2 pr-3">NCC / RCCM</th>
+            <th class="pb-2 pr-3">Contact</th>
+            <th class="pb-2 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (tp of thirdParties(); track tp.id) {
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-3 pr-3 font-mono font-bold text-primary">
+                {{ tp.code }}
+              </td>
+              <td class="py-3 pr-3 font-bold text-slate-900">{{ tp.name }}</td>
+              <td class="py-3 pr-3">
+                <span
+                  class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                  [class.bg-blue-100]="tp.party_type === 'CLIENT'"
+                  [class.text-blue-800]="tp.party_type === 'CLIENT'"
+                  [class.bg-amber-100]="tp.party_type === 'FOURNISSEUR'"
+                  [class.text-amber-800]="tp.party_type === 'FOURNISSEUR'"
+                >
+                  {{ tp.party_type_label || tp.party_type }}
+                </span>
+              </td>
+              <td class="py-3 pr-3">
+                @if (tp.is_active !== false) {
+                  <span
+                    class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800"
+                  >
+                    Actif
+                  </span>
+                } @else {
+                  <span
+                    class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600"
+                  >
+                    Inactif
+                  </span>
+                }
+              </td>
+              <td class="py-3 pr-3 font-mono text-secondary">
+                {{ tp.tax_identifier || '—' }}
+              </td>
+              <td class="py-3 pr-3 text-secondary">{{ tp.email || tp.phone || '—' }}</td>
+              <td class="py-3 text-right">
+                <button
+                  type="button"
+                  (click)="deleteThirdParty(tp)"
+                  class="rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                >
+                  Supprimer
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="py-10 text-center text-xs text-secondary">
+                @if (isLoading()) {
+                  Chargement des tiers auxiliaires…
+                } @else {
+                  Aucun tiers trouvé pour ces critères.
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    @if (hasPrevPage() || hasNextPage()) {
+      <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+        <span class="text-xs text-secondary">
+          Page <strong class="text-slate-900">{{ currentPage() }}</strong> · {{ totalCount() }}
+          tiers au total
+        </span>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            [disabled]="!hasPrevPage() || isLoading()"
+            (click)="goToPage(currentPage() - 1)"
+            class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <lucide-icon name="chevron-left" [size]="14" />
+            Précédent
+          </button>
+          <button
+            type="button"
+            [disabled]="!hasNextPage() || isLoading()"
+            (click)="goToPage(currentPage() + 1)"
+            class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          >
+            Suivant
+            <lucide-icon name="chevron-right" [size]="14" />
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Modal Dialog : Nouveau Tiers Auxiliaire -->
+@if (createDialogOpen()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
+    (click)="closeCreateDialog()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="create-third-party-title"
+  >
+    <div
+      class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Dialog Header -->
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="create-third-party-title" class="text-base font-bold text-slate-900">
+              Nouveau Tiers Auxiliaire
+            </h2>
+            @if (nextAuxCode()) {
+              <span
+                class="rounded-lg bg-teal-50 px-2.5 py-0.5 font-mono text-xs font-bold text-primary"
+              >
+                Prochain : {{ nextAuxCode() }}
+              </span>
+            }
+          </div>
+          <p class="mt-0.5 text-xs text-secondary">
+            Génération automatique 4111xxxx (Client) / 4011xxxx (Fournisseur)
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="closeCreateDialog()"
+          aria-label="Fermer"
+          class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer"
+        >
+          <lucide-icon name="x" [size]="16" />
+        </button>
+      </div>
+
+      <!-- Dialog Form -->
+      <form class="mt-4 space-y-3.5" (submit)="createThirdParty($event)">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catégorie de tiers</label>
+          <app-select
+            [options]="partyTypeOptions"
+            [(ngModel)]="newParty.party_type"
+            (ngModelChange)="fetchNextCode()"
+            name="ptype"
+            size="sm"
+            searchPlaceholder="Client ou Fournisseur..."
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700">
+            Raison sociale / Nom complet
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="newParty.name"
+            name="name"
+            required
+            placeholder="Ex: SODECI Distribution Abidjan"
+            class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700">
+            NCC / RCCM / Identifiant Fiscal
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="newParty.tax_identifier"
+            name="taxId"
+            placeholder="Ex: CI-ABJ-2024-B-9912"
+            class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700">Email</label>
+            <input
+              type="email"
+              [(ngModel)]="newParty.email"
+              name="email"
+              placeholder="contact@tiers.ci"
+              class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700">Téléphone</label>
+            <input
+              type="text"
+              [(ngModel)]="newParty.phone"
+              name="phone"
+              placeholder="+225 27 21 00 00"
+              class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4 mt-5">
+          <button
+            type="button"
+            (click)="closeCreateDialog()"
+            class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            [disabled]="isSubmitting()"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-primary/90 disabled:opacity-50 transition-colors cursor-pointer"
+          >
+            @if (isSubmitting()) {
+              <lucide-icon name="loader-2" [size]="14" class="animate-spin" />
+              <span>Création…</span>
+            } @else {
+              <lucide-icon name="plus" [size]="14" />
+              <span>Créer le tiers &amp; compte auxiliaire</span>
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

@@ -39,8 +39,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'lettrage',
+    title: 'Lettrage Auxiliaire & Liquidation TVA — Finança',
+    loadComponent: () =>
+      import('./pages/lettrage/lettrage').then((m) => m.LettragePage),
+  },
+  {
     path: 'tiers-plan-comptable',
-    title: 'Tiers Auxiliaires & Lettrage TVA — Finança',
+    title: 'Tiers Auxiliaires — Finança',
     loadComponent: () =>
       import('./pages/tiers-plan-comptable/tiers-plan-comptable').then(
         (m) => m.TiersPlanComptablePage,
@@ -65,6 +71,18 @@ export const routes: Routes = [
     title: 'États financiers & Bilan — Finança',
     loadComponent: () =>
       import('./pages/etats-financiers/etats-financiers').then((m) => m.EtatsFinanciersPage),
+  },
+  {
+    path: 'flux-tresorerie',
+    title: 'Tableau des Flux de Trésorerie (TFT) — Finança',
+    loadComponent: () =>
+      import('./pages/flux-tresorerie/flux-tresorerie').then((m) => m.FluxTresoreriePage),
+  },
+  {
+    path: 'compte-resultat',
+    title: 'Compte de résultat consolidé & SIG — Finança',
+    loadComponent: () =>
+      import('./pages/compte-resultat/compte-resultat').then((m) => m.CompteResultatPage),
   },
   {
     path: 'balance-generale',
