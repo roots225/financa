@@ -14,7 +14,7 @@
             <lucide-icon name="building-2" size="13" />
             Gouvernance Multi-Tenants SaaS
           </span>
-          @if (fin.activeCompany(); as ac) {
+          @if (store.fin.activeCompany(); as ac) {
             <span
               class="inline-flex items-center gap-1.5 rounded-full bg-surface-container px-2.5 py-0.5 font-mono text-xs text-secondary"
             >
@@ -24,240 +24,160 @@
           }
         </div>
         <h1 class="text-headline-lg font-bold tracking-tight text-on-surface">
-          Entités, Entreprises, Abonnements & Habilitations
+          Entités, Entreprises, Abonnements &amp; Habilitations
         </h1>
         <p class="mt-1 text-body-md text-secondary">
-          Organisations (PME, Holdings, CGA, Cabinets), Dossiers Sociétés, Établissements, Exercices, Journaux SYSCOHADA, Abonnements périodiques, Mandats externes B2B et RBAC.
+          Accédez aux modules dédiés de gouvernance : Organisations, Sociétés &amp; Sites, Exercices &amp; Journaux SYSCOHADA, Abonnements &amp; Packs, Mandats B2B et Équipe RBAC.
         </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          (click)="loadAll()"
-          [disabled]="loading()"
+          (click)="store.loadAll()"
+          [disabled]="store.loading()"
           class="inline-flex items-center gap-2 rounded-xl border border-surface-container bg-surface-container-low px-4 py-2 text-xs font-bold text-on-surface hover:bg-surface-container transition-colors disabled:opacity-50 cursor-pointer"
         >
           <lucide-icon
-            [name]="loading() ? 'loader-2' : 'refresh-cw'"
+            [name]="store.loading() ? 'loader-2' : 'refresh-cw'"
             size="15"
-            [class.animate-spin]="loading()"
+            [class.animate-spin]="store.loading()"
           />
-          <span>{{ loading() ? 'Synchronisation…' : 'Actualiser' }}</span>
+          <span>{{ store.loading() ? 'Synchronisation…' : 'Actualiser' }}</span>
         </button>
       </div>
     </div>
-
-    <!-- Summary KPI Strip -->
-    <div class="relative z-10 mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      <button
-        type="button"
-        (click)="activeTab.set('organizations')"
-        class="rounded-xl border border-surface-container bg-surface-container-low/70 p-3 text-left hover:border-primary/40 transition-colors cursor-pointer"
-      >
-        <div class="text-[10px] font-bold uppercase tracking-wider text-secondary">Organisations</div>
-        <div class="mt-1 font-mono text-lg font-bold text-on-surface">{{ organizations().length }}</div>
-      </button>
-
-      <button
-        type="button"
-        (click)="activeTab.set('companies')"
-        class="rounded-xl border border-surface-container bg-surface-container-low/70 p-3 text-left hover:border-primary/40 transition-colors cursor-pointer"
-      >
-        <div class="text-[10px] font-bold uppercase tracking-wider text-secondary">Sociétés / Sites</div>
-        <div class="mt-1 font-mono text-lg font-bold text-on-surface">
-          {{ companies().length }}
-          <span class="text-xs font-normal text-secondary">/ {{ branches().length }}</span>
-        </div>
-      </button>
-
-      <button
-        type="button"
-        (click)="activeTab.set('fiscal-journals')"
-        class="rounded-xl border border-surface-container bg-surface-container-low/70 p-3 text-left hover:border-primary/40 transition-colors cursor-pointer"
-      >
-        <div class="text-[10px] font-bold uppercase tracking-wider text-secondary">Exercices / Journaux</div>
-        <div class="mt-1 font-mono text-lg font-bold text-on-surface">
-          {{ fiscalYears().length }}
-          <span class="text-xs font-normal text-secondary">/ {{ journals().length }}</span>
-        </div>
-      </button>
-
-      <button
-        type="button"
-        (click)="activeTab.set('subscriptions')"
-        class="rounded-xl border border-surface-container bg-surface-container-low/70 p-3 text-left hover:border-primary/40 transition-colors cursor-pointer"
-      >
-        <div class="text-[10px] font-bold uppercase tracking-wider text-secondary">Abonnements / Packs</div>
-        <div class="mt-1 font-mono text-lg font-bold text-primary">
-          {{ subscriptions().length }}
-          <span class="text-xs font-normal text-secondary">/ {{ plans().length }}</span>
-        </div>
-      </button>
-
-      <button
-        type="button"
-        (click)="activeTab.set('mandates')"
-        class="rounded-xl border border-surface-container bg-surface-container-low/70 p-3 text-left hover:border-primary/40 transition-colors cursor-pointer"
-      >
-        <div class="text-[10px] font-bold uppercase tracking-wider text-secondary">Mandats B2B</div>
-        <div class="mt-1 font-mono text-lg font-bold text-on-surface">{{ mandates().length }}</div>
-      </button>
-
-      <button
-        type="button"
-        (click)="activeTab.set('memberships')"
-        class="rounded-xl border border-surface-container bg-surface-container-low/70 p-3 text-left hover:border-primary/40 transition-colors cursor-pointer"
-      >
-        <div class="text-[10px] font-bold uppercase tracking-wider text-secondary">Équipe RBAC</div>
-        <div class="mt-1 font-mono text-lg font-bold text-on-surface">{{ memberships().length }}</div>
-      </button>
-    </div>
-
-    <!-- Navigation Tabs -->
-    <div
-      class="relative z-10 mt-5 flex flex-wrap items-center gap-1.5 rounded-xl border border-surface-container bg-surface-container-low p-1"
-    >
-      <button
-        type="button"
-        (click)="activeTab.set('organizations')"
-        class="flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all cursor-pointer"
-        [class.bg-white]="activeTab() === 'organizations'"
-        [class.text-primary]="activeTab() === 'organizations'"
-        [class.shadow-sm]="activeTab() === 'organizations'"
-        [class.text-secondary]="activeTab() !== 'organizations'"
-      >
-        <lucide-icon name="landmark" size="15" />
-        <span>Organisations & Portail</span>
-      </button>
-
-      <button
-        type="button"
-        (click)="activeTab.set('companies')"
-        class="flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all cursor-pointer"
-        [class.bg-white]="activeTab() === 'companies'"
-        [class.text-primary]="activeTab() === 'companies'"
-        [class.shadow-sm]="activeTab() === 'companies'"
-        [class.text-secondary]="activeTab() !== 'companies'"
-      >
-        <lucide-icon name="building" size="15" />
-        <span>Sociétés & Établissements</span>
-      </button>
-
-      <button
-        type="button"
-        (click)="activeTab.set('fiscal-journals')"
-        class="flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all cursor-pointer"
-        [class.bg-white]="activeTab() === 'fiscal-journals'"
-        [class.text-primary]="activeTab() === 'fiscal-journals'"
-        [class.shadow-sm]="activeTab() === 'fiscal-journals'"
-        [class.text-secondary]="activeTab() !== 'fiscal-journals'"
-      >
-        <lucide-icon name="calendar" size="15" />
-        <span>Exercices & Journaux</span>
-      </button>
-
-      <button
-        type="button"
-        (click)="activeTab.set('subscriptions')"
-        class="flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all cursor-pointer"
-        [class.bg-white]="activeTab() === 'subscriptions'"
-        [class.text-primary]="activeTab() === 'subscriptions'"
-        [class.shadow-sm]="activeTab() === 'subscriptions'"
-        [class.text-secondary]="activeTab() !== 'subscriptions'"
-      >
-        <lucide-icon name="credit-card" size="15" />
-        <span>Abonnements, Packs & Droits</span>
-      </button>
-
-      <button
-        type="button"
-        (click)="activeTab.set('mandates')"
-        class="flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all cursor-pointer"
-        [class.bg-white]="activeTab() === 'mandates'"
-        [class.text-primary]="activeTab() === 'mandates'"
-        [class.shadow-sm]="activeTab() === 'mandates'"
-        [class.text-secondary]="activeTab() !== 'mandates'"
-      >
-        <lucide-icon name="file-certificate" size="15" />
-        <span>Mandats Externes B2B</span>
-      </button>
-
-      <button
-        type="button"
-        (click)="activeTab.set('memberships')"
-        class="flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all cursor-pointer"
-        [class.bg-white]="activeTab() === 'memberships'"
-        [class.text-primary]="activeTab() === 'memberships'"
-        [class.shadow-sm]="activeTab() === 'memberships'"
-        [class.text-secondary]="activeTab() !== 'memberships'"
-      >
-        <lucide-icon name="id-card" size="15" />
-        <span>Habilitations RBAC</span>
-      </button>
-    </div>
   </div>
 
-  <!-- Tab Content -->
-  @switch (activeTab()) {
-    @case ('organizations') {
-      <app-tenants-orgs-tab
-        [organizations]="organizations()"
-        [countries]="countries()"
-        [plans]="plans()"
-        (changed)="onDataChanged()"
-        (activateCompany)="onActivateCompany($event)"
-      />
-    }
-    @case ('companies') {
-      <app-tenants-companies-branches-tab
-        [organizations]="organizations()"
-        [companies]="companies()"
-        [branches]="branches()"
-        [countries]="countries()"
-        [currencies]="currencies()"
-        [activeCompanyId]="fin.activeCompany()?.id ?? null"
-        (changed)="onDataChanged()"
-        (activateCompany)="onActivateCompany($event)"
-      />
-    }
-    @case ('fiscal-journals') {
-      <app-tenants-fiscal-journals-tab
-        [companies]="companies()"
-        [fiscalYears]="fiscalYears()"
-        [fiscalYearStatuses]="fiscalYearStatuses()"
-        [journals]="journals()"
-        [journalTypes]="journalTypes()"
-        [activeCompanyId]="fin.activeCompany()?.id ?? null"
-        (changed)="onDataChanged()"
-      />
-    }
-    @case ('subscriptions') {
-      <app-tenants-subscriptions-tab
-        [organizations]="organizations()"
-        [subscriptions]="subscriptions()"
-        [plans]="plans()"
-        [entitlements]="entitlements()"
-        (changed)="onDataChanged()"
-      />
-    }
-    @case ('mandates') {
-      <app-tenants-mandates-tab
-        [mandates]="mandates()"
-        [companies]="companies()"
-        [organizations]="organizations()"
-        [activeCompanyId]="fin.activeCompany()?.id ?? null"
-        (changed)="onDataChanged()"
-      />
-    }
-    @case ('memberships') {
-      <app-tenants-memberships-tab
-        [memberships]="memberships()"
-        [organizations]="organizations()"
-        [companies]="companies()"
-        [branches]="branches()"
-        (changed)="onDataChanged()"
-      />
-    }
-  }
+  <!-- 6 Cartes d'accès vers les pages dédiées -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <a
+      routerLink="/organisations"
+      class="group flex flex-col justify-between rounded-2xl border border-surface-container bg-white p-5 shadow-sm transition-all hover:border-primary/40 hover:shadow-md"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <lucide-icon name="building-2" size="20" />
+        </div>
+        <span class="font-mono text-xl font-bold text-on-surface">{{ store.organizations().length }}</span>
+      </div>
+      <div class="mt-4">
+        <h2 class="text-body-md font-bold text-on-surface group-hover:text-primary transition-colors">
+          Organisations
+        </h2>
+        <p class="mt-1 text-body-sm text-secondary">
+          PME, Holdings, CGA, Cabinets et portails multi-tenants.
+        </p>
+      </div>
+    </a>
+
+    <a
+      routerLink="/societes-sites"
+      class="group flex flex-col justify-between rounded-2xl border border-surface-container bg-white p-5 shadow-sm transition-all hover:border-primary/40 hover:shadow-md"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <lucide-icon name="building" size="20" />
+        </div>
+        <span class="font-mono text-xl font-bold text-on-surface">
+          {{ store.companies().length }}
+          <span class="text-xs font-normal text-secondary">/ {{ store.branches().length }}</span>
+        </span>
+      </div>
+      <div class="mt-4">
+        <h2 class="text-body-md font-bold text-on-surface group-hover:text-primary transition-colors">
+          Sociétés / Sites
+        </h2>
+        <p class="mt-1 text-body-sm text-secondary">
+          Dossiers sociétés, régimes fiscaux et établissements secondaires.
+        </p>
+      </div>
+    </a>
+
+    <a
+      routerLink="/exercices-journaux"
+      class="group flex flex-col justify-between rounded-2xl border border-surface-container bg-white p-5 shadow-sm transition-all hover:border-primary/40 hover:shadow-md"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <lucide-icon name="calendar" size="20" />
+        </div>
+        <span class="font-mono text-xl font-bold text-on-surface">
+          {{ store.fiscalYears().length }}
+          <span class="text-xs font-normal text-secondary">/ {{ store.journals().length }}</span>
+        </span>
+      </div>
+      <div class="mt-4">
+        <h2 class="text-body-md font-bold text-on-surface group-hover:text-primary transition-colors">
+          Exercices / Journaux
+        </h2>
+        <p class="mt-1 text-body-sm text-secondary">
+          Exercices comptables et journaux auxiliaires SYSCOHADA.
+        </p>
+      </div>
+    </a>
+
+    <a
+      routerLink="/abonnements"
+      class="group flex flex-col justify-between rounded-2xl border border-surface-container bg-white p-5 shadow-sm transition-all hover:border-primary/40 hover:shadow-md"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <lucide-icon name="credit-card" size="20" />
+        </div>
+        <span class="font-mono text-xl font-bold text-primary">
+          {{ store.subscriptions().length }}
+          <span class="text-xs font-normal text-secondary">/ {{ store.plans().length }}</span>
+        </span>
+      </div>
+      <div class="mt-4">
+        <h2 class="text-body-md font-bold text-on-surface group-hover:text-primary transition-colors">
+          Abonnements / Packs
+        </h2>
+        <p class="mt-1 text-body-sm text-secondary">
+          Souscriptions périodiques, catalogue des packs et droits d'accès.
+        </p>
+      </div>
+    </a>
+
+    <a
+      routerLink="/mandats-b2b"
+      class="group flex flex-col justify-between rounded-2xl border border-surface-container bg-white p-5 shadow-sm transition-all hover:border-primary/40 hover:shadow-md"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <lucide-icon name="file-certificate" size="20" />
+        </div>
+        <span class="font-mono text-xl font-bold text-on-surface">{{ store.mandates().length }}</span>
+      </div>
+      <div class="mt-4">
+        <h2 class="text-body-md font-bold text-on-surface group-hover:text-primary transition-colors">
+          Mandats B2B
+        </h2>
+        <p class="mt-1 text-body-sm text-secondary">
+          Délégations externes aux cabinets comptables, CAC et CGA.
+        </p>
+      </div>
+    </a>
+
+    <a
+      routerLink="/equipe-rbac"
+      class="group flex flex-col justify-between rounded-2xl border border-surface-container bg-white p-5 shadow-sm transition-all hover:border-primary/40 hover:shadow-md"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <lucide-icon name="id-card" size="20" />
+        </div>
+        <span class="font-mono text-xl font-bold text-on-surface">{{ store.memberships().length }}</span>
+      </div>
+      <div class="mt-4">
+        <h2 class="text-body-md font-bold text-on-surface group-hover:text-primary transition-colors">
+          Équipe RBAC
+        </h2>
+        <p class="mt-1 text-body-sm text-secondary">
+          Utilisateurs, rôles fonctionnels et habilitations par société.
+        </p>
+      </div>
+    </a>
+  </div>
 </div>

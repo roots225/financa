@@ -142,8 +142,55 @@ export const routes: Routes = [
         (m) => m.GouvernanceTenantsPage,
       ),
   },
+  {
+    path: 'organisations',
+    title: 'Organisations & Portail Multi-Tenants — Finança',
+    loadComponent: () =>
+      import('./pages/gouvernance-tenants/pages/organisations-page.component').then(
+        (m) => m.OrganisationsPage,
+      ),
+  },
+  {
+    path: 'societes-sites',
+    title: 'Sociétés & Sites — Finança',
+    loadComponent: () =>
+      import('./pages/gouvernance-tenants/pages/societes-sites-page.component').then(
+        (m) => m.SocietesSitesPage,
+      ),
+  },
+  {
+    path: 'exercices-journaux',
+    title: 'Exercices & Journaux SYSCOHADA — Finança',
+    loadComponent: () =>
+      import('./pages/gouvernance-tenants/pages/exercices-journaux-page.component').then(
+        (m) => m.ExercicesJournauxPage,
+      ),
+  },
+  {
+    path: 'abonnements',
+    title: 'Abonnements & Packs — Finança',
+    loadComponent: () =>
+      import('./pages/gouvernance-tenants/pages/abonnements-packs-page.component').then(
+        (m) => m.AbonnementsPacksPage,
+      ),
+  },
+  {
+    path: 'mandats-b2b',
+    title: 'Mandats Externes B2B — Finança',
+    loadComponent: () =>
+      import('./pages/gouvernance-tenants/pages/mandats-b2b-page.component').then(
+        (m) => m.MandatsB2bPage,
+      ),
+  },
+  {
+    path: 'equipe-rbac',
+    title: 'Équipe & Habilitations RBAC — Finança',
+    loadComponent: () =>
+      import('./pages/gouvernance-tenants/pages/equipe-rbac-page.component').then(
+        (m) => m.EquipeRbacPage,
+      ),
+  },
   { path: 'entites', redirectTo: 'gouvernance', pathMatch: 'full' },
-  { path: 'organisations', redirectTo: 'gouvernance', pathMatch: 'full' },
   { path: 'tenants', redirectTo: 'gouvernance', pathMatch: 'full' },
   {
     path: 'parametres',

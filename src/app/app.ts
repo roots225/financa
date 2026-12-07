@@ -160,26 +160,35 @@ export class App {
           icon: 'table',
         },
         {
-          id: 'packs',
-          path: '/gouvernance',
-          label: 'Packs',
-          icon: 'package',
-          queryParams: { tab: 'subscriptions', section: 'plans' },
-        },
-        {
           id: 'organisations',
-          path: '/gouvernance',
+          path: '/organisations',
           label: 'Organisations',
           icon: 'building-2',
-          queryParams: { tab: 'organizations' },
-          defaultTab: true,
+        },
+        {
+          id: 'societes-sites',
+          path: '/societes-sites',
+          label: 'Sociétés & Sites',
+          icon: 'building',
+        },
+        {
+          id: 'exercices-journaux',
+          path: '/exercices-journaux',
+          label: 'Exercices & Journaux',
+          icon: 'calendar',
+        },
+        {
+          id: 'packs',
+          path: '/abonnements',
+          label: 'Packs',
+          icon: 'package',
+          queryParams: { section: 'plans' },
         },
         {
           id: 'abonnements',
-          path: '/gouvernance',
+          path: '/abonnements',
           label: 'Abonnements',
           icon: 'credit-card',
-          queryParams: { tab: 'subscriptions' },
         },
       ],
     },
@@ -233,11 +242,16 @@ export class App {
       label: 'Administration',
       items: [
         {
+          id: 'mandats-b2b',
+          path: '/mandats-b2b',
+          label: 'Mandats B2B',
+          icon: 'file-certificate',
+        },
+        {
           id: 'utilisateurs',
-          path: '/gouvernance',
+          path: '/equipe-rbac',
           label: 'Utilisateurs',
           icon: 'user-check',
-          queryParams: { tab: 'memberships' },
         },
         {
           id: 'parametres',
@@ -284,6 +298,11 @@ export class App {
     }
 
     const params = new URLSearchParams(rawQuery);
+    // Distinguish items sharing /abonnements (Packs with section=plans vs Abonnements without section)
+    if (item.id === 'abonnements' && params.get('section') === 'plans') {
+      return false;
+    }
+
     if (!item.queryParams) {
       return true;
     }
@@ -292,11 +311,6 @@ export class App {
     const hasAnyQuery = rawQuery.length > 0;
     if (!hasAnyQuery && item.defaultTab) {
       return true;
-    }
-
-    // Distinguish items sharing the same tab (e.g. Packs with section=plans vs Abonnements without section)
-    if (item.id === 'abonnements' && params.get('section') === 'plans') {
-      return false;
     }
 
     return keys.every((k) => params.get(k) === item.queryParams![k]);
