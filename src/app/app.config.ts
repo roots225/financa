@@ -13,7 +13,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     {
       provide: API_BASE_URL,
-      useValue: 'https://resumes-pursuant-rich-stays.trycloudflare.com/api',
+      useValue: 'https://pounds-opposition-beats-ball.trycloudflare.com/api',
     },
   ],
 };

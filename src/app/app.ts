@@ -150,10 +150,9 @@ export class App {
       items: [
         {
           id: 'plan-syscohada',
-          path: '/tiers-plan-comptable',
+          path: '/plan-syscohada',
           label: 'Plan SYSCOHADA',
           icon: 'book-open',
-          queryParams: { tab: 'syscohada' },
         },
         {
           id: 'packs',

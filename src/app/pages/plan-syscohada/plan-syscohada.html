@@ -1,0 +1,141 @@
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <div class="flex items-center gap-2">
+        <span
+            class="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-primary uppercase tracking-wider"
+        >
+            Référentiel OHADA
+        </span>
+        <span class="text-xs font-mono text-secondary">{{ fin.entity.name }}</span>
+        </div>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-on-surface">
+        Plan Comptable SYSCOHADA Révisé
+        </h1>
+        <p class="text-sm text-secondary">
+        Explorateur officiel des 9 classes de comptes SYSCOHADA Révisé (Classes 1 à 9),
+        catégories comptables et comptes lettrables.
+        </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+        <span
+        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs"
+        >
+        <lucide-icon name="book-open" [size]="15" class="text-primary" />
+        <span>{{ accountsTotal() }} comptes</span>
+        </span>
+    </div>
+    </div>
+
+    <!-- 9 Classes pills -->
+    <div class="flex flex-wrap gap-2">
+    <button
+        type="button"
+        (click)="selectClass(null)"
+        class="rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer"
+        [class.bg-navy]="selectedClass() === null"
+        [class.text-white]="selectedClass() === null"
+        [class.bg-white]="selectedClass() !== null"
+        [class.border]="selectedClass() !== null"
+        [class.border-slate-200]="selectedClass() !== null"
+    >
+        Toutes les classes (1 à 9)
+    </button>
+    @for (cls of syscohadaClasses(); track cls.code) {
+        <button
+        type="button"
+        (click)="selectClass(cls.code)"
+        class="rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer"
+        [class.bg-primary]="selectedClass() === cls.code"
+        [class.text-white]="selectedClass() === cls.code"
+        [class.bg-white]="selectedClass() !== cls.code"
+        [class.border]="selectedClass() !== cls.code"
+        [class.border-slate-200]="selectedClass() !== cls.code"
+        >
+        Classe {{ cls.code }} · {{ cls.name }}
+        </button>
+    }
+    </div>
+
+    <!-- Accounts Table -->
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2">
+        <h2 class="text-sm font-bold text-slate-900">
+            Comptes du Plan Comptable SYSCOHADA Révisé ({{ accountsTotal() }} comptes)
+        </h2>
+        @if (isLoading()) {
+            <span class="inline-flex items-center gap-1 text-xs text-secondary">
+            <lucide-icon name="loader-2" [size]="13" class="animate-spin" />
+            Chargement…
+            </span>
+        }
+        </div>
+
+        <input
+        type="search"
+        [(ngModel)]="accountSearch"
+        (ngModelChange)="loadSyscohadaAccounts()"
+        placeholder="Ex: 521, 411, 701, marchandises..."
+        class="w-full sm:w-72 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs focus:border-primary focus:bg-white focus:outline-none"
+        />
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+        <thead
+            class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary"
+        >
+            <tr>
+            <th class="pb-2 pr-3">Numéro</th>
+            <th class="pb-2 pr-3">Intitulé officiel SYSCOHADA</th>
+            <th class="pb-2 pr-3">Classe</th>
+            <th class="pb-2 pr-3">Catégorie / Sens</th>
+            <th class="pb-2 text-right">Lettrable</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            @for (acc of syscohadaAccounts(); track acc.id) {
+            <tr class="hover:bg-slate-50/80">
+                <td class="py-2.5 pr-3 font-mono font-bold text-primary">{{ acc.code }}</td>
+                <td class="py-2.5 pr-3 font-medium text-slate-900">{{ acc.name }}</td>
+                <td class="py-2.5 pr-3 text-secondary">
+                Classe {{ acc.account_class }} — {{ acc.class_name }}
+                </td>
+                <td class="py-2.5 pr-3">
+                <span
+                    class="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold"
+                >
+                    {{ acc.category }} · Niveau {{ acc.level }}
+                </span>
+                </td>
+                <td class="py-2.5 text-right">
+                @if (acc.is_reconcilable) {
+                    <span
+                    class="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-primary"
+                    >
+                    Lettrable
+                    </span>
+                } @else {
+                    <span class="text-slate-400">—</span>
+                }
+                </td>
+            </tr>
+            } @empty {
+            <tr>
+                <td colspan="5" class="py-8 text-center text-xs text-secondary">
+                @if (isLoading()) {
+                    Chargement des comptes SYSCOHADA…
+                } @else {
+                    Aucun compte trouvé pour ce filtre.
+                }
+                </td>
+            </tr>
+            }
+        </tbody>
+        </table>
+    </div>
+    </div>
+</div>

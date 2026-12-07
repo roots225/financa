@@ -5,12 +5,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import {
-  AccountClass,
   ApiError,
   LedgerApiService,
   Lettering,
-  SyscohadaAccount,
-  SyscohadaApiService,
   ThirdPartiesApiService,
   ThirdParty,
   VatDeclaration,
@@ -20,7 +17,7 @@ import { LucideIconComponent } from '../../core/lucide-icon.component';
 import { ToastService } from '../../core/toast.service';
 import { SelectComponent, SelectOption } from '../../core/ui';
 
-type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
+type ReferentielTab = 'third-parties' | 'vat-lettering';
 
 @Component({
   selector: 'app-tiers-plan-comptable',
@@ -41,8 +38,8 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
           </div>
           <h1 class="mt-1 text-2xl font-bold tracking-tight text-on-surface">Tiers Auxiliaires</h1>
           <p class="text-sm text-secondary">
-            Numérotation séquentielle automatique des tiers, explorateur des 9 classes SYSCOHADA
-            Révisé, lettrage 1-to-1 et liquidation mensuelle de TVA.
+            Numérotation séquentielle automatique des tiers, lettrage 1-to-1 et liquidation
+            mensuelle de TVA.
           </p>
         </div>
       </div>
@@ -64,19 +61,6 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
 
         <button
           type="button"
-          (click)="activeTab.set('syscohada')"
-          class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer"
-          [class.bg-primary]="activeTab() === 'syscohada'"
-          [class.text-white]="activeTab() === 'syscohada'"
-          [class.bg-white]="activeTab() !== 'syscohada'"
-          [class.text-slate-700]="activeTab() !== 'syscohada'"
-        >
-          <lucide-icon name="book-open" size="15" />
-          <span>2. Plan Comptable SYSCOHADA Révisé ({{ accountsTotal() }} comptes)</span>
-        </button>
-
-        <button
-          type="button"
           (click)="activeTab.set('vat-lettering')"
           class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer"
           [class.bg-primary]="activeTab() === 'vat-lettering'"
@@ -85,7 +69,7 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
           [class.text-slate-700]="activeTab() !== 'vat-lettering'"
         >
           <lucide-icon name="percent" size="15" />
-          <span>3. Lettrage Auxiliaire & Liquidation TVA ({{ vatDeclarations().length }})</span>
+          <span>2. Lettrage Auxiliaire & Liquidation TVA ({{ vatDeclarations().length }})</span>
         </button>
       </div>
 
@@ -287,102 +271,7 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
         </div>
       }
 
-      <!-- TAB 2: SYSCOHADA CHART OF ACCOUNTS -->
-      @if (activeTab() === 'syscohada') {
-        <div class="space-y-4">
-          <!-- 9 Classes pills -->
-          <div class="flex flex-wrap gap-2">
-            <button
-              type="button"
-              (click)="selectedClass.set(null); loadSyscohadaAccounts()"
-              class="rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer"
-              [class.bg-navy]="selectedClass() === null"
-              [class.text-white]="selectedClass() === null"
-              [class.bg-white]="selectedClass() !== null"
-              [class.border]="selectedClass() !== null"
-              [class.border-slate-200]="selectedClass() !== null"
-            >
-              Toutes les classes (1 à 9)
-            </button>
-            @for (cls of syscohadaClasses(); track cls.code) {
-              <button
-                type="button"
-                (click)="selectedClass.set(cls.code); loadSyscohadaAccounts()"
-                class="rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer"
-                [class.bg-primary]="selectedClass() === cls.code"
-                [class.text-white]="selectedClass() === cls.code"
-                [class.bg-white]="selectedClass() !== cls.code"
-                [class.border]="selectedClass() !== cls.code"
-                [class.border-slate-200]="selectedClass() !== cls.code"
-              >
-                Classe {{ cls.code }} · {{ cls.name }}
-              </button>
-            }
-          </div>
-
-          <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <h2 class="text-sm font-bold text-slate-900">
-                Comptes du Plan Comptable SYSCOHADA Révisé ({{ accountsTotal() }} comptes)
-              </h2>
-              <input
-                type="search"
-                [(ngModel)]="accountSearch"
-                (ngModelChange)="loadSyscohadaAccounts()"
-                placeholder="Ex: 521, 411, 701, marchandises..."
-                class="w-72 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs"
-              />
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead
-                  class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary"
-                >
-                  <tr>
-                    <th class="pb-2 pr-3">Numéro</th>
-                    <th class="pb-2 pr-3">Intitulé officiel SYSCOHADA</th>
-                    <th class="pb-2 pr-3">Classe</th>
-                    <th class="pb-2 pr-3">Catégorie / Sens</th>
-                    <th class="pb-2 text-right">Lettrable</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                  @for (acc of syscohadaAccounts(); track acc.id) {
-                    <tr class="hover:bg-slate-50/80">
-                      <td class="py-2.5 pr-3 font-mono font-bold text-primary">{{ acc.code }}</td>
-                      <td class="py-2.5 pr-3 font-medium text-slate-900">{{ acc.name }}</td>
-                      <td class="py-2.5 pr-3 text-secondary">
-                        Classe {{ acc.account_class }} — {{ acc.class_name }}
-                      </td>
-                      <td class="py-2.5 pr-3">
-                        <span
-                          class="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold"
-                        >
-                          {{ acc.category }} · Niveau {{ acc.level }}
-                        </span>
-                      </td>
-                      <td class="py-2.5 text-right">
-                        @if (acc.is_reconcilable) {
-                          <span
-                            class="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-primary"
-                          >
-                            Lettrable
-                          </span>
-                        } @else {
-                          <span class="text-slate-400">—</span>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      }
-
-      <!-- TAB 3: LETTERING & VAT DECLARATIONS -->
+      <!-- TAB 2: LETTERING & VAT DECLARATIONS -->
       @if (activeTab() === 'vat-lettering') {
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <!-- Auto-Lettering Card -->
@@ -543,7 +432,6 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
 export class TiersPlanComptablePage implements OnInit {
   protected readonly fin = inject(FinanceService);
   private readonly thirdPartiesApi = inject(ThirdPartiesApiService);
-  private readonly syscohadaApi = inject(SyscohadaApiService);
   private readonly ledgerApi = inject(LedgerApiService);
   private readonly toast = inject(ToastService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -552,16 +440,11 @@ export class TiersPlanComptablePage implements OnInit {
 
   readonly thirdParties = signal<readonly ThirdParty[]>([]);
   readonly nextAuxCode = signal<string | null>(null);
-  readonly syscohadaClasses = signal<readonly AccountClass[]>([]);
-  readonly syscohadaAccounts = signal<readonly SyscohadaAccount[]>([]);
-  readonly accountsTotal = signal(0);
-  readonly selectedClass = signal<number | null>(null);
   readonly letterings = signal<readonly Lettering[]>([]);
   readonly vatDeclarations = signal<readonly VatDeclaration[]>([]);
 
   partyFilterType = '';
   partySearch = '';
-  accountSearch = '';
   vatMonth = 10;
   vatYear = 2026;
 
@@ -583,7 +466,7 @@ export class TiersPlanComptablePage implements OnInit {
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const tab = params.get('tab') as ReferentielTab | null;
-      if (tab && (['third-parties', 'syscohada', 'vat-lettering'] as const).includes(tab)) {
+      if (tab && (['third-parties', 'vat-lettering'] as const).includes(tab)) {
         this.activeTab.set(tab);
       }
     });
@@ -602,10 +485,6 @@ export class TiersPlanComptablePage implements OnInit {
     if (!this.isBrowser) return;
     this.loadThirdParties();
     this.fetchNextCode();
-    this.syscohadaApi.classesList().subscribe({
-      next: (classes) => this.syscohadaClasses.set(classes),
-    });
-    this.loadSyscohadaAccounts();
     this.loadVatAndLetterings();
   }
 
@@ -678,20 +557,6 @@ export class TiersPlanComptablePage implements OnInit {
       },
       error: (err: ApiError) => this.toast.show(err.message, 'error', 'alert-circle'),
     });
-  }
-
-  loadSyscohadaAccounts(): void {
-    this.syscohadaApi
-      .accountsList({
-        account_class: this.selectedClass() ?? undefined,
-        search: this.accountSearch || undefined,
-      })
-      .subscribe({
-        next: (res) => {
-          this.syscohadaAccounts.set(res.results);
-          this.accountsTotal.set(res.count);
-        },
-      });
   }
 
   loadVatAndLetterings(): void {

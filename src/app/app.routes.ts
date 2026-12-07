@@ -40,11 +40,17 @@ export const routes: Routes = [
   },
   {
     path: 'tiers-plan-comptable',
-    title: 'Tiers Auxiliaires, Plan SYSCOHADA & TVA — Finança',
+    title: 'Tiers Auxiliaires & Lettrage TVA — Finança',
     loadComponent: () =>
       import('./pages/tiers-plan-comptable/tiers-plan-comptable').then(
         (m) => m.TiersPlanComptablePage,
       ),
+  },
+  {
+    path: 'plan-syscohada',
+    title: 'Plan Comptable SYSCOHADA Révisé — Finança',
+    loadComponent: () =>
+      import('./pages/plan-syscohada/plan-syscohada').then((m) => m.PlanSyscohadaPage),
   },
   {
     path: 'tresorerie-fiscalite',
