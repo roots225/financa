@@ -5,11 +5,12 @@ import { FinanceService } from '../../core/finance.service';
 import { FORMAT_PIPES } from '../../core/format';
 import { ToastService } from '../../core/toast.service';
 import { LucideIconComponent } from '../../core/lucide-icon.component';
+import { SelectComponent, SelectOption } from '../../core/ui';
 
 @Component({
   selector: 'app-comite-credit',
   standalone: true,
-  imports: [CommonModule, FormsModule, ...FORMAT_PIPES],
+  imports: [CommonModule, FormsModule, SelectComponent, ...FORMAT_PIPES],
   templateUrl: './comite-credit.html',
 })
 export class ComiteCreditPage {
@@ -26,6 +27,13 @@ export class ComiteCreditPage {
   quotite = 80000000;
   taux = 6.5;
   duree = 36; // months
+
+  readonly dureeOptions: readonly SelectOption<number>[] = [
+    { value: 12, label: '12 mois', badge: '1 an' },
+    { value: 24, label: '24 mois', badge: '2 ans' },
+    { value: 36, label: '36 mois', badge: '3 ans' },
+    { value: 48, label: '48 mois', badge: '4 ans' },
+  ];
 
   readonly annuite = computed(() => {
     const q = this.quotite || 0;

@@ -461,11 +461,14 @@
     <div class="grid grid-cols-2 gap-2">
       <div>
         <label for="loan-months" class="mb-1 block text-body-sm font-medium text-secondary">Durée</label>
-        <select id="loan-months" class="tabular w-full rounded-lg bg-surface-container-low px-3 py-2 font-medium focus:outline-none" (change)="onMonthsChange($event)">
-          @for (d of durations; track d) {
-            <option [value]="d" [selected]="d === loanMonths()">{{ d }} mois</option>
-          }
-        </select>
+        <app-select
+          id="loan-months"
+          [options]="durationOptions"
+          [value]="loanMonths()"
+          (valueChange)="loanMonths.set($event ?? 60)"
+          variant="subtle"
+          searchPlaceholder="Rechercher une durée..."
+        />
       </div>
       <div>
         <span class="mb-1 block text-body-sm font-medium text-secondary">Taux pré-négocié</span>

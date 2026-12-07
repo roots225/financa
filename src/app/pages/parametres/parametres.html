@@ -27,6 +27,13 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <a
+          routerLink="/gouvernance"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-teal/15 text-primary text-body-sm font-semibold hover:bg-brand-teal/25 shadow-sm border border-brand-teal/20 transition-colors"
+        >
+          <lucide-icon name="building-2" size="16" />
+          <span>Portail Multi-Tenants</span>
+        </a>
         <button
           type="button"
           (click)="openAuditLog()"
@@ -191,16 +198,12 @@
 
               <div>
                 <label class="block font-mono text-xs font-bold text-secondary mb-1">Devise Pivot de Consolidation</label>
-                <select
+                <app-select
+                  [options]="currencyOptions"
                   [(ngModel)]="currency"
                   name="currency"
-                  class="w-full h-10 px-3 rounded-lg bg-surface-container-low text-body-md text-on-surface border border-surface-container focus:outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 transition-all"
-                >
-                  <option>Franc CFA UEMOA (XOF) - Taux fixe EUR: 655.957</option>
-                  <option>Franc CFA CEMAC (XAF) - Parité 1:1 XOF</option>
-                  <option>Euro (EUR)</option>
-                  <option>Dollar Américain (USD)</option>
-                </select>
+                  searchPlaceholder="Rechercher une devise (XOF, XAF, EUR, USD)..."
+                />
               </div>
 
               <div>

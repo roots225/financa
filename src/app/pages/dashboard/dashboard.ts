@@ -4,6 +4,7 @@ import { FinanceService, IncomeStatementView, variation } from '../../core/finan
 import { FORMAT_PIPES } from '../../core/format';
 import { ToastService } from '../../core/toast.service';
 import { LucideIconComponent } from '../../core/lucide-icon.component';
+import { SelectComponent, SelectOption } from '../../core/ui';
 
 interface PnlRow {
   label: string;
@@ -14,7 +15,7 @@ interface PnlRow {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, LucideIconComponent, ...FORMAT_PIPES],
+  imports: [RouterLink, LucideIconComponent, SelectComponent, ...FORMAT_PIPES],
   templateUrl: './dashboard.html',
 })
 export class DashboardPage {
@@ -95,6 +96,9 @@ export class DashboardPage {
   protected readonly loanAmount = signal(40_000_000);
   protected readonly loanMonths = signal(60);
   protected readonly durations = [24, 36, 48, 60, 84];
+  protected readonly durationOptions: readonly SelectOption<number>[] = [24, 36, 48, 60, 84].map(
+    (d) => ({ value: d, label: `${d} mois`, badge: `${d / 12} ans` }),
+  );
   protected readonly loan = computed(() => this.fin.simulateLoan(this.loanAmount(), this.loanMonths()));
 
   openSimulator(): void {

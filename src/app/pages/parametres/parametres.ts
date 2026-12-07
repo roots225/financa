@@ -2,17 +2,19 @@ import { isPlatformBrowser } from '@angular/common';
 import { Component, OnInit, PLATFORM_ID, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AuditApiService, TenantsApiService } from '../../core/api';
 import { FinanceService } from '../../core/finance.service';
 import { ToastService } from '../../core/toast.service';
 import { LucideIconComponent } from '../../core/lucide-icon.component';
+import { SelectComponent, SelectOption } from '../../core/ui';
 
 export type ParamTab = 'org' | 'rbac' | 'hsm' | 'gateways';
 
 @Component({
   selector: 'app-parametres',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideIconComponent],
+  imports: [CommonModule, FormsModule, RouterLink, LucideIconComponent, SelectComponent],
   templateUrl: './parametres.html',
 })
 export class ParametresPage implements OnInit {
@@ -33,6 +35,20 @@ export class ParametresPage implements OnInit {
   dgiAccount = 'CI-2025-14890-A';
   shareCapital = '25 000 000';
   currency = 'Franc CFA UEMOA (XOF) - Taux fixe EUR: 655.957';
+  readonly currencyOptions: readonly SelectOption<string>[] = [
+    {
+      value: 'Franc CFA UEMOA (XOF) - Taux fixe EUR: 655.957',
+      label: 'Franc CFA UEMOA (XOF) - Taux fixe EUR: 655.957',
+      badge: 'XOF',
+    },
+    {
+      value: 'Franc CFA CEMAC (XAF) - Parité 1:1 XOF',
+      label: 'Franc CFA CEMAC (XAF) - Parité 1:1 XOF',
+      badge: 'XAF',
+    },
+    { value: 'Euro (EUR)', label: 'Euro (EUR)', badge: 'EUR' },
+    { value: 'Dollar Américain (USD)', label: 'Dollar Américain (USD)', badge: 'USD' },
+  ];
   accountingStandard = 'SYSCOHADA Révisé (Système Normal)';
   fiscalYear = '12 mois (01 Janvier - 31 Décembre)';
 

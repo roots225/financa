@@ -1,5 +1,7 @@
+import { HttpContext } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { SKIP_AUTH } from '../interceptors/auth.interceptor';
 import { QueryParams } from '../models/api-response.model';
 import { BaseApiService } from '../services/base-api.service';
 import {
@@ -319,12 +321,17 @@ export class TenantsApiService extends BaseApiService {
 
   /** Souscription complète en 1 clic : Crée l'Organisation, l'Abonnement périodique, le 1er Dossier Société et l'Administrateur RBAC (POST /api/tenants/organizations/onboard/) */
   organizationsOnboardCreate(body: Readonly<Record<string, unknown>>): Observable<Readonly<Record<string, unknown>>> {
-    return this.post<Readonly<Record<string, unknown>>>(body, 'organizations/onboard');
+    return this.post<Readonly<Record<string, unknown>>>(body, 'organizations/onboard', {
+      context: new HttpContext().set(SKIP_AUTH, true),
+    });
   }
 
   /** Catalogue des 8 Packs d'abonnement Finança (Tarifs, Quotas & Matrice des 15 Fonctionnalités) (GET /api/tenants/plans/) */
   plansList(params?: { readonly ordering?: string | null; readonly page?: number | null; readonly search?: string | null } & QueryParams): Observable<PaginatedSubscriptionPlanList> {
-    return this.get<PaginatedSubscriptionPlanList>('plans', { params });
+    return this.get<PaginatedSubscriptionPlanList>('plans', {
+      params,
+      context: new HttpContext().set(SKIP_AUTH, true),
+    });
   }
 
   /** Créer une nouvelle offre / Pack d'abonnement sur mesure (POST /api/tenants/plans/) */

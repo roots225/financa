@@ -544,16 +544,12 @@
 
             <div>
               <label class="block text-badge text-secondary uppercase font-semibold mb-1">DURÉE (MOIS)</label>
-              <select
-                class="w-full h-10 px-3 bg-surface-container-low rounded-xl font-mono text-on-surface font-semibold focus:outline-none focus:bg-surface-container transition-all border border-surface-container"
+              <app-select
+                [options]="dureeOptions"
                 [(ngModel)]="duree"
                 name="duree"
-              >
-                <option [value]="12">12 mois</option>
-                <option [value]="24">24 mois</option>
-                <option [value]="36">36 mois</option>
-                <option [value]="48">48 mois</option>
-              </select>
+                searchPlaceholder="Rechercher une durée..."
+              />
             </div>
           </div>
 

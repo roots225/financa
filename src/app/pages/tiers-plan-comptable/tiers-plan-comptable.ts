@@ -16,29 +16,31 @@ import {
 import { FinanceService } from '../../core/finance.service';
 import { LucideIconComponent } from '../../core/lucide-icon.component';
 import { ToastService } from '../../core/toast.service';
+import { SelectComponent, SelectOption } from '../../core/ui';
 
 type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
 
 @Component({
   selector: 'app-tiers-plan-comptable',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideIconComponent],
+  imports: [CommonModule, FormsModule, LucideIconComponent, SelectComponent],
   template: `
     <div class="space-y-6">
       <!-- Header -->
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div class="flex items-center gap-2">
-            <span class="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-primary uppercase tracking-wider">
+            <span
+              class="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-primary uppercase tracking-wider"
+            >
               Référentiel OHADA & Auxiliaire
             </span>
             <span class="text-xs font-mono text-secondary">{{ fin.entity.name }}</span>
           </div>
-          <h1 class="mt-1 text-2xl font-bold tracking-tight text-on-surface">
-            Tiers Auxiliaires (4111/4011), Plan SYSCOHADA & TVA
-          </h1>
+          <h1 class="mt-1 text-2xl font-bold tracking-tight text-on-surface">Tiers Auxiliaires</h1>
           <p class="text-sm text-secondary">
-            Numérotation séquentielle automatique des tiers, explorateur des 9 classes SYSCOHADA Révisé, lettrage 1-to-1 et liquidation mensuelle de TVA.
+            Numérotation séquentielle automatique des tiers, explorateur des 9 classes SYSCOHADA
+            Révisé, lettrage 1-to-1 et liquidation mensuelle de TVA.
           </p>
         </div>
       </div>
@@ -93,29 +95,36 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-bold text-slate-900">Nouveau Tiers Auxiliaire</h2>
               @if (nextAuxCode()) {
-                <span class="rounded-lg bg-teal-50 px-2.5 py-1 font-mono text-xs font-bold text-primary">
+                <span
+                  class="rounded-lg bg-teal-50 px-2.5 py-1 font-mono text-xs font-bold text-primary"
+                >
                   Prochain : {{ nextAuxCode() }}
                 </span>
               }
             </div>
-            <p class="mt-0.5 text-xs text-secondary">Génération automatique 4111xxxx (Client) / 4011xxxx (Fournisseur)</p>
+            <p class="mt-0.5 text-xs text-secondary">
+              Génération automatique 4111xxxx (Client) / 4011xxxx (Fournisseur)
+            </p>
 
             <form class="mt-4 space-y-3" (submit)="createThirdParty($event)">
               <div>
-                <label class="block text-xs font-semibold text-slate-700">Catégorie de tiers</label>
-                <select
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Catégorie de tiers</label
+                >
+                <app-select
+                  [options]="partyTypeOptions"
                   [(ngModel)]="newParty.party_type"
                   (ngModelChange)="fetchNextCode()"
                   name="ptype"
-                  class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium"
-                >
-                  <option value="CLIENT">Client (4111)</option>
-                  <option value="FOURNISSEUR">Fournisseur (4011)</option>
-                </select>
+                  size="sm"
+                  searchPlaceholder="Client ou Fournisseur..."
+                />
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-700">Raison sociale / Nom complet</label>
+                <label class="block text-xs font-semibold text-slate-700"
+                  >Raison sociale / Nom complet</label
+                >
                 <input
                   type="text"
                   [(ngModel)]="newParty.name"
@@ -127,7 +136,9 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-700">NCC / RCCM / Identifiant Fiscal</label>
+                <label class="block text-xs font-semibold text-slate-700"
+                  >NCC / RCCM / Identifiant Fiscal</label
+                >
                 <input
                   type="text"
                   [(ngModel)]="newParty.tax_identifier"
@@ -216,7 +227,9 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
 
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs">
-                <thead class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary">
+                <thead
+                  class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary"
+                >
                   <tr>
                     <th class="pb-2 pr-3">Compte Auxiliaire</th>
                     <th class="pb-2 pr-3">Raison Sociale</th>
@@ -244,7 +257,9 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
                           {{ tp.party_type_label || tp.party_type }}
                         </span>
                       </td>
-                      <td class="py-3 pr-3 font-mono text-secondary">{{ tp.tax_identifier || '—' }}</td>
+                      <td class="py-3 pr-3 font-mono text-secondary">
+                        {{ tp.tax_identifier || '—' }}
+                      </td>
                       <td class="py-3 pr-3 text-secondary">{{ tp.email || tp.phone || '—' }}</td>
                       <td class="py-3 text-right">
                         <button
@@ -319,7 +334,9 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
 
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs">
-                <thead class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary">
+                <thead
+                  class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary"
+                >
                   <tr>
                     <th class="pb-2 pr-3">Numéro</th>
                     <th class="pb-2 pr-3">Intitulé officiel SYSCOHADA</th>
@@ -337,13 +354,17 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
                         Classe {{ acc.account_class }} — {{ acc.class_name }}
                       </td>
                       <td class="py-2.5 pr-3">
-                        <span class="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold">
+                        <span
+                          class="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold"
+                        >
                           {{ acc.category }} · Niveau {{ acc.level }}
                         </span>
                       </td>
                       <td class="py-2.5 text-right">
                         @if (acc.is_reconcilable) {
-                          <span class="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-primary">
+                          <span
+                            class="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-primary"
+                          >
                             Lettrable
                           </span>
                         } @else {
@@ -367,7 +388,9 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
             <div class="flex items-center justify-between mb-3">
               <div>
                 <h2 class="text-sm font-bold text-slate-900">Lettrage Auxiliaire (4111 / 4011)</h2>
-                <p class="text-xs text-secondary">Rapprochement Débit/Crédit des factures et règlements</p>
+                <p class="text-xs text-secondary">
+                  Rapprochement Débit/Crédit des factures et règlements
+                </p>
               </div>
               <button
                 type="button"
@@ -381,7 +404,9 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
 
             <div class="overflow-x-auto mt-4">
               <table class="w-full text-left text-xs">
-                <thead class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary">
+                <thead
+                  class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary"
+                >
                   <tr>
                     <th class="pb-2 pr-3">Code Lettrage</th>
                     <th class="pb-2 pr-3">Tiers</th>
@@ -392,10 +417,16 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
                 <tbody class="divide-y divide-slate-100">
                   @for (lt of letterings(); track lt.id) {
                     <tr>
-                      <td class="py-2.5 pr-3 font-mono font-bold text-primary">{{ lt.letter_code }}</td>
-                      <td class="py-2.5 pr-3 font-medium">{{ lt.third_party_name || 'Tiers auxiliaire' }}</td>
+                      <td class="py-2.5 pr-3 font-mono font-bold text-primary">
+                        {{ lt.letter_code }}
+                      </td>
+                      <td class="py-2.5 pr-3 font-medium">
+                        {{ lt.third_party_name || 'Tiers auxiliaire' }}
+                      </td>
                       <td class="py-2.5 pr-3">{{ lt.lines_count }} écritures</td>
-                      <td class="py-2.5 text-right text-secondary">{{ lt.reconciled_at.slice(0, 10) }}</td>
+                      <td class="py-2.5 text-right text-secondary">
+                        {{ lt.reconciled_at.slice(0, 10) }}
+                      </td>
                     </tr>
                   } @empty {
                     <tr>
@@ -411,8 +442,12 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
 
           <!-- Monthly VAT Declaration & Liquidation -->
           <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 class="text-sm font-bold text-slate-900">Liquidation Mensuelle de TVA OHADA (18% / 9%)</h2>
-            <p class="text-xs text-secondary">Calcul TVA collectée (443) - TVA déductible (445) = TVA à décaisser (4441)</p>
+            <h2 class="text-sm font-bold text-slate-900">
+              Liquidation Mensuelle de TVA OHADA (18% / 9%)
+            </h2>
+            <p class="text-xs text-secondary">
+              Calcul TVA collectée (443) - TVA déductible (445) = TVA à décaisser (4441)
+            </p>
 
             <div class="mt-4 flex flex-wrap items-end gap-3">
               <div>
@@ -453,7 +488,9 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
 
             <div class="overflow-x-auto mt-4">
               <table class="w-full text-left text-xs">
-                <thead class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary">
+                <thead
+                  class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary"
+                >
                   <tr>
                     <th class="pb-2 pr-3">Période</th>
                     <th class="pb-2 pr-3 text-right">TVA Collectée</th>
@@ -465,12 +502,22 @@ type ReferentielTab = 'third-parties' | 'syscohada' | 'vat-lettering';
                 <tbody class="divide-y divide-slate-100">
                   @for (v of vatDeclarations(); track v.id) {
                     <tr>
-                      <td class="py-2.5 pr-3 font-mono font-bold">{{ v.period_month }}/{{ v.period_year }}</td>
-                      <td class="py-2.5 pr-3 text-right font-mono">{{ v.total_collected_goods || '0.00' }}</td>
-                      <td class="py-2.5 pr-3 text-right font-mono">{{ v.total_deductible_goods || '0.00' }}</td>
-                      <td class="py-2.5 pr-3 text-right font-mono font-bold text-primary">{{ v.net_vat_due || '0.00' }} FCFA</td>
+                      <td class="py-2.5 pr-3 font-mono font-bold">
+                        {{ v.period_month }}/{{ v.period_year }}
+                      </td>
+                      <td class="py-2.5 pr-3 text-right font-mono">
+                        {{ v.total_collected_goods || '0.00' }}
+                      </td>
+                      <td class="py-2.5 pr-3 text-right font-mono">
+                        {{ v.total_deductible_goods || '0.00' }}
+                      </td>
+                      <td class="py-2.5 pr-3 text-right font-mono font-bold text-primary">
+                        {{ v.net_vat_due || '0.00' }} FCFA
+                      </td>
                       <td class="py-2.5 text-right">
-                        <span class="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-primary">
+                        <span
+                          class="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-primary"
+                        >
                           {{ v.status_label || v.status }}
                         </span>
                       </td>
@@ -515,6 +562,11 @@ export class TiersPlanComptablePage implements OnInit {
   accountSearch = '';
   vatMonth = 10;
   vatYear = 2026;
+
+  readonly partyTypeOptions: readonly SelectOption<'CLIENT' | 'FOURNISSEUR'>[] = [
+    { value: 'CLIENT', label: 'Client', badge: '4111' },
+    { value: 'FOURNISSEUR', label: 'Fournisseur', badge: '4011' },
+  ];
 
   newParty = {
     party_type: 'CLIENT' as 'CLIENT' | 'FOURNISSEUR',
@@ -584,8 +636,7 @@ export class TiersPlanComptablePage implements OnInit {
         company: cid,
         party_type: this.newParty.party_type,
         code:
-          this.nextAuxCode() ||
-          (this.newParty.party_type === 'CLIENT' ? '41110099' : '40110099'),
+          this.nextAuxCode() || (this.newParty.party_type === 'CLIENT' ? '41110099' : '40110099'),
         name: this.newParty.name.trim(),
         tax_identifier: this.newParty.tax_identifier.trim() || undefined,
         email: this.newParty.email.trim() || undefined,

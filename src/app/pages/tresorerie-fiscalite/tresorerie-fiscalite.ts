@@ -14,13 +14,14 @@ import {
 import { FinanceService } from '../../core/finance.service';
 import { LucideIconComponent } from '../../core/lucide-icon.component';
 import { ToastService } from '../../core/toast.service';
+import { SelectComponent, SelectOption } from '../../core/ui';
 
 type TreasuryTaxTab = 'accounts' | 'reconciliations' | 'simulators' | 'calendar-audit';
 
 @Component({
   selector: 'app-tresorerie-fiscalite',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideIconComponent],
+  imports: [CommonModule, FormsModule, LucideIconComponent, SelectComponent],
   template: `
     <div class="space-y-6">
       <!-- Header -->
@@ -106,16 +107,14 @@ type TreasuryTaxTab = 'accounts' | 'reconciliations' | 'simulators' | 'calendar-
 
             <form class="mt-4 space-y-3" (submit)="createTreasuryAccount($event)">
               <div>
-                <label class="block text-xs font-semibold text-slate-700">Type de support</label>
-                <select
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Type de support</label>
+                <app-select
+                  [options]="accountTypeOptions"
                   [(ngModel)]="newAccount.account_type"
                   name="accType"
-                  class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium"
-                >
-                  <option value="BANK">Banque Commerciale (521)</option>
-                  <option value="MOBILE_MONEY">Mobile Money Wave / Orange (552)</option>
-                  <option value="CASH">Caisse Espèces (571)</option>
-                </select>
+                  size="sm"
+                  searchPlaceholder="Rechercher un support..."
+                />
               </div>
 
               <div>
@@ -329,17 +328,14 @@ type TreasuryTaxTab = 'accounts' | 'reconciliations' | 'simulators' | 'calendar-
 
             <div class="mt-4 grid grid-cols-3 gap-3">
               <div>
-                <label class="block text-xs font-semibold text-slate-700">Pays OHADA</label>
-                <select
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Pays OHADA</label>
+                <app-select
+                  [options]="payrollCountryOptions"
                   [(ngModel)]="payrollInput.country_code"
                   (ngModelChange)="runPayrollSimulator()"
-                  class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold"
-                >
-                  <option value="CI">Côte d'Ivoire (CI)</option>
-                  <option value="BF">Burkina Faso (BF)</option>
-                  <option value="SN">Sénégal (SN)</option>
-                  <option value="BJ">Bénin (BJ)</option>
-                </select>
+                  size="sm"
+                  searchPlaceholder="Rechercher un pays..."
+                />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700">Salaire Brut (661)</label>
@@ -396,18 +392,14 @@ type TreasuryTaxTab = 'accounts' | 'reconciliations' | 'simulators' | 'calendar-
 
             <div class="mt-4 grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-semibold text-slate-700">Nature de l'acte / contrat</label>
-                <select
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nature de l'acte / contrat</label>
+                <app-select
+                  [options]="eventDutyOptions"
                   [(ngModel)]="dutyInput.event_type"
                   (ngModelChange)="runEventDutiesSimulator()"
-                  class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold"
-                >
-                  <option value="BAIL_DUREE_LIMITEE">Bail commercial durée limitée</option>
-                  <option value="CESSION_ACTIONS_PARTS">Cession d'actions / parts sociales</option>
-                  <option value="CESSION_FONDS_COMMERCE">Cession de fonds de commerce</option>
-                  <option value="ASSURANCE_INCENDIE">Assurance Incendie & Risques</option>
-                  <option value="ASSURANCE_AUTO">Assurance Flotte Automobile</option>
-                </select>
+                  size="sm"
+                  searchPlaceholder="Rechercher un acte..."
+                />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700">Base imposable (FCFA)</label>
@@ -523,6 +515,26 @@ type TreasuryTaxTab = 'accounts' | 'reconciliations' | 'simulators' | 'calendar-
   `,
 })
 export class TresorerieFiscalitePage implements OnInit {
+  readonly accountTypeOptions: readonly SelectOption<'BANK' | 'MOBILE_MONEY' | 'CASH'>[] = [
+    { value: 'BANK', label: 'Banque Commerciale', badge: '521' },
+    { value: 'MOBILE_MONEY', label: 'Mobile Money Wave / Orange', badge: '552' },
+    { value: 'CASH', label: 'Caisse Espèces', badge: '571' },
+  ];
+
+  readonly payrollCountryOptions: readonly SelectOption<string>[] = [
+    { value: 'CI', label: "Côte d'Ivoire", badge: 'CI' },
+    { value: 'BF', label: 'Burkina Faso', badge: 'BF' },
+    { value: 'SN', label: 'Sénégal', badge: 'SN' },
+    { value: 'BJ', label: 'Bénin', badge: 'BJ' },
+  ];
+
+  readonly eventDutyOptions: readonly SelectOption<string>[] = [
+    { value: 'BAIL_DUREE_LIMITEE', label: 'Bail commercial durée limitée' },
+    { value: 'CESSION_ACTIONS_PARTS', label: "Cession d'actions / parts sociales" },
+    { value: 'CESSION_FONDS_COMMERCE', label: 'Cession de fonds de commerce' },
+    { value: 'ASSURANCE_INCENDIE', label: 'Assurance Incendie & Risques' },
+    { value: 'ASSURANCE_AUTO', label: 'Assurance Flotte Automobile' },
+  ];
   protected readonly fin = inject(FinanceService);
   private readonly treasuryApi = inject(TreasuryApiService);
   private readonly reportsApi = inject(ReportsApiService);

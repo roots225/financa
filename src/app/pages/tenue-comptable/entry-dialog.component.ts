@@ -199,8 +199,8 @@ export class EntryDialogComponent {
     if (!query) {
       return PRESET_SUGGESTIONS.slice(0, 6);
     }
-    return PRESET_SUGGESTIONS.filter((s) =>
-      s.label.toLowerCase().includes(query) || s.category.toLowerCase().includes(query)
+    return PRESET_SUGGESTIONS.filter(
+      (s) => s.label.toLowerCase().includes(query) || s.category.toLowerCase().includes(query),
     ).slice(0, 7);
   });
 
@@ -257,7 +257,12 @@ export class EntryDialogComponent {
     }
 
     // 3. Électricité / Eau / Énergie
-    if (text.includes('cie') || text.includes('électricité') || text.includes('energie') || text.includes('courant')) {
+    if (
+      text.includes('cie') ||
+      text.includes('électricité') ||
+      text.includes('energie') ||
+      text.includes('courant')
+    ) {
       return {
         journal: 'AC' as JournalCode,
         journalLabel: 'Achats (AC)',
@@ -279,7 +284,12 @@ export class EntryDialogComponent {
     }
 
     // 4. Carburant / Transport / Total
-    if (text.includes('total') || text.includes('carburant') || text.includes('essence') || text.includes('gasoil')) {
+    if (
+      text.includes('total') ||
+      text.includes('carburant') ||
+      text.includes('essence') ||
+      text.includes('gasoil')
+    ) {
       return {
         journal: 'AC' as JournalCode,
         journalLabel: 'Achats (AC)',
@@ -310,7 +320,12 @@ export class EntryDialogComponent {
     }
 
     // 6. Rémunérations / Salaires / Personnel
-    if (text.includes('salaire') || text.includes('paie') || text.includes('personnel') || text.includes('prime')) {
+    if (
+      text.includes('salaire') ||
+      text.includes('paie') ||
+      text.includes('personnel') ||
+      text.includes('prime')
+    ) {
       return {
         journal: 'BQ' as JournalCode,
         journalLabel: 'Banque (BQ)',
@@ -334,7 +349,13 @@ export class EntryDialogComponent {
     }
 
     // 8. Fiscalité / Impôts / DGI / TVA / BIC
-    if (text.includes('dgi') || text.includes('impot') || text.includes('impôt') || text.includes('tva') || text.includes('bic')) {
+    if (
+      text.includes('dgi') ||
+      text.includes('impot') ||
+      text.includes('impôt') ||
+      text.includes('tva') ||
+      text.includes('bic')
+    ) {
       return {
         journal: 'BQ' as JournalCode,
         journalLabel: 'Banque (BQ)',
@@ -365,7 +386,12 @@ export class EntryDialogComponent {
     }
 
     // 10. Frais bancaires / Agios
-    if (text.includes('frais bancaire') || text.includes('commission') || text.includes('agios') || text.includes('tenue de compte')) {
+    if (
+      text.includes('frais bancaire') ||
+      text.includes('commission') ||
+      text.includes('agios') ||
+      text.includes('tenue de compte')
+    ) {
       return {
         journal: 'BQ' as JournalCode,
         journalLabel: 'Banque (BQ)',
@@ -377,7 +403,12 @@ export class EntryDialogComponent {
     }
 
     // 11. Caisse / Espèces
-    if (text.includes('caisse') || text.includes('espece') || text.includes('espèces') || text.includes('retrait')) {
+    if (
+      text.includes('caisse') ||
+      text.includes('espece') ||
+      text.includes('espèces') ||
+      text.includes('retrait')
+    ) {
       return {
         journal: 'CA' as JournalCode,
         journalLabel: 'Caisse (CA)',
@@ -549,7 +580,12 @@ export class EntryDialogComponent {
       label = 'TOTAL ÉNERGIES n° TE-2026-88231 — Carburant flotte logistique';
       amount = 1650000;
       detectedDate = '2026-10-23';
-    } else if (lower.includes('orange') || lower.includes('telecom') || lower.includes('mtn') || lower.includes('moov')) {
+    } else if (
+      lower.includes('orange') ||
+      lower.includes('telecom') ||
+      lower.includes('mtn') ||
+      lower.includes('moov')
+    ) {
       vendor = 'Orange Côte d’Ivoire';
       invoiceRef = 'OCI-2026-0812';
       label = 'Orange Côte d’Ivoire n° OCI-2026-0812 — Fibre optique & télécoms';
@@ -562,7 +598,10 @@ export class EntryDialogComponent {
       amount = 2450000;
       detectedDate = '2026-10-18';
     } else {
-      const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ').trim();
+      const cleanName = file.name
+        .replace(/\.[^/.]+$/, '')
+        .replace(/[-_]/g, ' ')
+        .trim();
       vendor = cleanName || 'Fournisseur Tiers';
       invoiceRef = `FAC-${Math.floor(10000 + Math.random() * 90000)}`;
       label = `Facture ${vendor} n° ${invoiceRef} — Prestation & fournitures`;
@@ -581,7 +620,7 @@ export class EntryDialogComponent {
     formData.append('file', file);
     const cid = this.fin.activeCompany()?.id;
     if (cid) {
-      formData.append('company', cid);
+      formData.append('company_id', cid);
     }
 
     this.invoicesApi.uploadCreate(formData).subscribe({
@@ -655,7 +694,11 @@ export class EntryDialogComponent {
     }
 
     if (!amount || amount <= 0) {
-      this.toast.show('Veuillez renseigner un montant strictement positif (FCFA).', 'error', 'alert-triangle');
+      this.toast.show(
+        'Veuillez renseigner un montant strictement positif (FCFA).',
+        'error',
+        'alert-triangle',
+      );
       return;
     }
 
@@ -673,14 +716,14 @@ export class EntryDialogComponent {
       this.toast.show(
         `Écriture comptabilisée avec succès (Journal ${detection.journal} • ${detection.debit.code} / ${detection.credit.code}) !`,
         'success',
-        'list-checks'
+        'list-checks',
       );
       this.entrySubmitted.emit();
     } else {
       this.toast.show(
         'Erreur lors de la validation de l’écriture comptable.',
         'error',
-        'alert-triangle'
+        'alert-triangle',
       );
     }
   }

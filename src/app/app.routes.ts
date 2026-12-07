@@ -1,7 +1,18 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Finança — Suite Comptable, Fiscale & Financière OHADA',
+    loadComponent: () => import('./pages/home/home').then((m) => m.HomePage),
+  },
+  { path: 'accueil', redirectTo: '', pathMatch: 'full' },
+  {
+    path: 'abonnement',
+    title: 'Tarifs & Abonnement — Finança',
+    loadComponent: () => import('./pages/home/home').then((m) => m.HomePage),
+  },
   {
     path: 'dashboard',
     title: 'Tableau de bord — Finança',
@@ -12,6 +23,12 @@ export const routes: Routes = [
     title: 'Tenue comptable — Finança',
     loadComponent: () =>
       import('./pages/tenue-comptable/tenue-comptable').then((m) => m.TenueComptablePage),
+  },
+  {
+    path: 'tenue-comptable/nouvelle-ecriture',
+    title: 'Nouvelle écriture — Tenue comptable · Finança',
+    loadComponent: () =>
+      import('./pages/tenue-comptable/nouvelle-ecriture').then((m) => m.NouvelleEcriturePage),
   },
   {
     path: 'ventes-facturation',
@@ -87,6 +104,17 @@ export const routes: Routes = [
     title: 'Connexion Institutionnelle — Finança',
     loadComponent: () => import('./pages/login/login').then((m) => m.LoginPage),
   },
+  {
+    path: 'gouvernance',
+    title: 'Entités, Sociétés & Gouvernance Multi-Tenants — Finança',
+    loadComponent: () =>
+      import('./pages/gouvernance-tenants/gouvernance-tenants').then(
+        (m) => m.GouvernanceTenantsPage,
+      ),
+  },
+  { path: 'entites', redirectTo: 'gouvernance', pathMatch: 'full' },
+  { path: 'organisations', redirectTo: 'gouvernance', pathMatch: 'full' },
+  { path: 'tenants', redirectTo: 'gouvernance', pathMatch: 'full' },
   {
     path: 'parametres',
     title: 'Paramètres & Gouvernance — Finança',

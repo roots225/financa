@@ -1,0 +1,674 @@
+<div class="flex w-full flex-col gap-5">
+  <!-- Fil d'Ariane & Entête -->
+  <div class="flex flex-col gap-2">
+    <div class="flex items-center gap-1.5 text-label text-secondary">
+      <span>Comptabilité Générale</span>
+      <lucide-icon name="chevron-right" size="14" />
+      <a routerLink="/tenue-comptable" class="hover:text-primary transition-colors">
+        Tenue Comptable
+      </a>
+      <lucide-icon name="chevron-right" size="14" />
+      <span class="font-semibold text-on-surface">Nouvelle écriture</span>
+    </div>
+
+    <div class="mt-1 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <div class="flex items-center gap-3">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-sm">
+          <lucide-icon name="scan-line" size="22" />
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-headline-lg font-bold tracking-tight text-on-surface">
+              Nouvelle écriture &amp; Factures OCR
+            </h1>
+            <span class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-badge font-bold uppercase text-primary tracking-wider">
+              <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
+              {{ fin.entity.framework }}
+            </span>
+            @if (untreatedCount() > 0) {
+              <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-badge font-bold text-amber-800">
+                {{ untreatedCount() }} à traiter
+              </span>
+            }
+          </div>
+          <p class="mt-0.5 text-body-sm text-secondary">
+            Importez vos factures PDF/images ou sélectionnez une facture en attente à gauche pour la contrôler et générer l'écriture ACH.
+          </p>
+        </div>
+      </div>
+
+      <a
+        routerLink="/tenue-comptable"
+        class="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-lg bg-surface-container-high px-3.5 py-2 text-body-sm font-semibold text-on-surface shadow-sm transition-colors hover:bg-surface-container-highest"
+      >
+        <lucide-icon name="arrow-left" size="16" />
+        <span>Retour au journal</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Barre compacte d'importation / Drag & Drop OCR -->
+  <section class="card p-4">
+    <input
+      #fileInput
+      type="file"
+      accept=".pdf,.png,.jpg,.jpeg"
+      multiple
+      class="hidden"
+      (click)="$event.stopPropagation()"
+      (change)="onFileSelected($event)"
+    />
+
+    <div
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+      (click)="triggerFilePicker($event)"
+      class="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border-2 border-dashed px-5 py-3.5 cursor-pointer transition-all"
+      [class.border-primary]="isDragging() || isUploading()"
+      [class.bg-primary/5]="isDragging() || isUploading()"
+      [class.border-slate-200]="!isDragging() && !isUploading()"
+      [class.bg-surface-container-low/60]="!isDragging() && !isUploading()"
+      [class.hover:border-primary/60]="!isDragging() && !isUploading()"
+    >
+      <div class="flex items-center gap-3.5">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-sm border border-slate-100">
+          @if (isUploading()) {
+            <lucide-icon name="loader-2" size="20" class="animate-spin" />
+          } @else {
+            <lucide-icon name="cloud-upload" size="20" />
+          }
+        </div>
+        <div>
+          @if (isUploading()) {
+            <p class="text-sm font-bold text-primary">
+              Importation et analyse OCR/NLP en cours...
+            </p>
+            <p class="text-xs text-secondary">
+              La facture apparaîtra et sera sélectionnée automatiquement dans la liste ci-dessous.
+            </p>
+          } @else {
+            <p class="text-sm font-semibold text-on-surface">
+              Glissez-déposez une ou plusieurs factures ici ou
+              <span class="text-primary underline font-bold">parcourez vos fichiers</span>
+            </p>
+            <p class="text-xs text-secondary">
+              Formats PDF, JPG, PNG · Extraction OCR automatique &amp; ajout immédiat à la file de traitement
+            </p>
+          }
+        </div>
+      </div>
+
+      <button
+        type="button"
+        (click)="triggerFilePicker($event)"
+        [disabled]="isUploading()"
+        class="shrink-0 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-primary-container disabled:opacity-60 transition-colors cursor-pointer"
+      >
+        <lucide-icon name="upload" size="15" />
+        <span>Importer facture(s)</span>
+      </button>
+    </div>
+
+    @if (uploadMessage()) {
+      <div class="mt-2.5 flex items-center justify-between rounded-lg bg-emerald-50 border border-emerald-200/80 px-3 py-2 text-xs text-emerald-800">
+        <span class="flex items-center gap-1.5 font-medium">
+          <lucide-icon name="check-circle-2" size="14" class="text-emerald-600" />
+          {{ uploadMessage() }}
+        </span>
+        <button
+          type="button"
+          (click)="uploadMessage.set(null)"
+          class="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+          aria-label="Fermer"
+        >
+          <lucide-icon name="x" size="14" />
+        </button>
+      </div>
+    }
+  </section>
+
+  <!-- Espace de Travail Principal : Gauche (Liste des Factures) / Droite (Contrôle & Imputation) -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- COLONNE GAUCHE (4 cols) : Factures Importées -->
+    <aside class="lg:col-span-4 card p-4 flex flex-col gap-3">
+      <!-- Header Liste -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <lucide-icon name="file-text" size="18" class="text-primary" />
+          <h2 class="text-sm font-bold text-on-surface">
+            Factures Importées ({{ filteredInvoices().length }})
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="loadInvoices(false)"
+          [disabled]="loadingInvoices()"
+          title="Actualiser la liste"
+          class="rounded-lg p-1.5 text-secondary hover:bg-surface-container hover:text-on-surface transition-colors cursor-pointer"
+        >
+          <lucide-icon
+            name="refresh-cw"
+            size="15"
+            [class.animate-spin]="loadingInvoices()"
+          />
+        </button>
+      </div>
+
+      <!-- Recherche -->
+      <div class="relative flex items-center">
+        <lucide-icon name="search" size="14" class="pointer-events-none absolute left-3 text-secondary" />
+        <input
+          type="text"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          placeholder="Rechercher fournisseur, N° facture..."
+          class="h-9 w-full rounded-xl border border-slate-200 bg-surface-container-low/60 pl-9 pr-3 text-xs text-on-surface placeholder:text-slate-400 focus:bg-white focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+        />
+      </div>
+
+      <!-- Filtre Statut -->
+      <app-select
+        [options]="statusFilterOptions"
+        [value]="statusFilter()"
+        (valueChange)="statusFilter.set($event ?? 'ALL')"
+        prefixIcon="filter"
+        size="sm"
+        searchPlaceholder="Filtrer un statut..."
+      />
+
+      <!-- Liste Scrollable -->
+      <div class="flex flex-col gap-2.5 max-h-[720px] overflow-y-auto pr-0.5">
+        @if (loadingInvoices() && invoices().length === 0) {
+          @for (sk of [1, 2, 3, 4]; track sk) {
+            <div class="rounded-xl border border-slate-200 p-3.5 animate-pulse space-y-2">
+              <div class="flex justify-between gap-2">
+                <div class="h-4 w-36 rounded bg-slate-200"></div>
+                <div class="h-4 w-20 rounded bg-amber-100"></div>
+              </div>
+              <div class="flex justify-between gap-2">
+                <div class="h-3 w-20 rounded bg-slate-100"></div>
+                <div class="h-4 w-24 rounded bg-slate-200"></div>
+              </div>
+            </div>
+          }
+        } @else {
+          @for (inv of filteredInvoices(); track inv.id) {
+            @let isSelected = selectedInvoiceId() === inv.id;
+            @let isLocked = inv.status_code === 'COMPTABILISE' || !!inv.posted_entry;
+            <div
+              role="button"
+              tabindex="0"
+              (click)="selectInvoice(inv)"
+              (keydown.enter)="selectInvoice(inv)"
+              class="group w-full rounded-xl border p-3.5 text-left transition-all cursor-pointer"
+              [class.border-primary]="isSelected"
+              [class.bg-blue-50/50]="isSelected"
+              [class.ring-2]="isSelected"
+              [class.ring-primary/15]="isSelected"
+              [class.border-slate-200]="!isSelected"
+              [class.bg-white]="!isSelected"
+              [class.hover:border-slate-300]="!isSelected"
+              [class.hover:bg-slate-50/60]="!isSelected"
+            >
+              <!-- Ligne 1 : Fournisseur + Badge Statut + Bouton Supprimer -->
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-xs font-bold text-on-surface truncate leading-snug">
+                  {{ inv.detected_supplier_name || inv.original_filename }}
+                </span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span
+                    class="rounded-md px-2 py-0.5 text-[10px] font-bold leading-tight"
+                    [class]="statusBadgeClass(inv.status_code)"
+                  >
+                    {{ inv.status_label || inv.status_code }}
+                  </span>
+                  <button
+                    type="button"
+                    (click)="deleteInvoice(inv, $event)"
+                    [disabled]="isLocked || deletingInvoiceId() === inv.id"
+                    [title]="isLocked ? 'Facture comptabilisée — suppression interdite' : 'Supprimer cette facture'"
+                    aria-label="Supprimer cette facture"
+                    class="flex h-6 w-6 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    @if (deletingInvoiceId() === inv.id) {
+                      <lucide-icon name="loader-2" size="13" class="animate-spin" />
+                    } @else {
+                      <lucide-icon name="trash-2" size="14" />
+                    }
+                  </button>
+                </div>
+              </div>
+
+              <!-- Ligne 2 : N° Facture + Montant TTC -->
+              <div class="mt-2 flex items-center justify-between gap-2 text-xs">
+                <span class="text-secondary truncate">
+                  N° {{ inv.detected_invoice_number || 'Sans N°' }}
+                </span>
+                <span class="tabular font-bold text-on-surface shrink-0">
+                  {{ parseAmount(inv.total_amount_ttc) | fcfa }} FCFA
+                </span>
+              </div>
+
+              <!-- Ligne 3 : Confiance + Date -->
+              <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-secondary">
+                <span>Confiance : {{ ((inv.confidence_score ?? 0) * 100) | number:'1.0-0' }}%</span>
+                <span class="tabular">{{ inv.detected_invoice_date || '-' }}</span>
+              </div>
+            </div>
+          } @empty {
+            <div class="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-secondary">
+              <lucide-icon name="inbox" size="24" class="mx-auto text-slate-400 mb-2" />
+              <p class="font-semibold text-on-surface">Aucune facture trouvée</p>
+              <p class="mt-1">Importez une facture ci-dessus ou ajustez vos filtres.</p>
+            </div>
+          }
+        }
+      </div>
+    </aside>
+
+    <!-- COLONNE DROITE (8 cols) : Contrôle & Modification de Facture -->
+    <section class="lg:col-span-8 card p-6 flex flex-col gap-5">
+      @if (selectedInvoice(); as inv) {
+        <!-- En-tête Facture Sélectionnée -->
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-surface-container">
+          <div class="min-w-0">
+            <h2 class="text-base sm:text-lg font-bold text-on-surface flex items-center gap-2">
+              <lucide-icon name="file-edit" size="19" class="text-primary shrink-0" />
+              <span>Contrôle &amp; Modification de Facture</span>
+            </h2>
+            <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-secondary">
+              <span class="truncate">Fichier original : <strong class="text-on-surface">{{ inv.original_filename }}</strong></span>
+              @if (inv.file) {
+                <a
+                  [href]="inv.file"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 text-primary font-semibold hover:underline"
+                >
+                  <lucide-icon name="external-link" size="12" />
+                  <span>Ouvrir PDF/Image</span>
+                </a>
+              }
+              @if (inv.raw_text) {
+                <button
+                  type="button"
+                  (click)="showRawText.update(v => !v)"
+                  class="inline-flex items-center gap-1 text-secondary hover:text-primary font-medium cursor-pointer"
+                >
+                  <lucide-icon [name]="showRawText() ? 'eye-off' : 'eye'" size="12" />
+                  <span>{{ showRawText() ? 'Masquer texte OCR' : 'Voir texte OCR' }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <span class="self-start shrink-0 rounded-full bg-blue-50 border border-blue-200/70 px-3 py-1 text-xs font-bold text-primary">
+            Indice IA : {{ confidencePercent() }}%
+          </span>
+        </div>
+
+        <!-- Bandeau statut / modifiabilité -->
+        @if (isSelectedLocked()) {
+          <div class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-xs text-emerald-900">
+            <div class="flex items-center gap-2">
+              <lucide-icon name="lock" size="16" class="text-emerald-700 shrink-0" />
+              <span>
+                <strong>Facture comptabilisée et verrouillée :</strong> écriture
+                <code class="font-mono font-bold">{{ inv.posted_entry_number || inv.posted_entry }}</code>
+                déjà enregistrée dans le journal des achats (ACH).
+              </span>
+            </div>
+            <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
+              Comptabilisé
+            </span>
+          </div>
+        } @else {
+          <div class="flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-xs text-primary">
+            <lucide-icon name="sparkles" size="16" class="shrink-0 mt-0.5" />
+            <p class="leading-relaxed">
+              <strong>Données modifiables :</strong> Vous pouvez corriger manuellement toute valeur extraite par l'OCR avant de valider l'imputation définitive.
+            </p>
+          </div>
+        }
+
+        <!-- Aperçu texte brut OCR optionnel -->
+        @if (showRawText() && inv.raw_text) {
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-secondary mb-1.5">
+              Texte brut extrait par OCR
+            </span>
+            <pre class="max-h-44 overflow-y-auto whitespace-pre-wrap font-mono text-[11px] text-slate-700 leading-relaxed">{{ inv.raw_text }}</pre>
+          </div>
+        }
+
+        <!-- Champs Métadonnées Fournisseur & Facture -->
+        <div class="space-y-4">
+          <div>
+            <label for="supplierName" class="block text-xs font-semibold text-secondary mb-1.5">
+              Nom du Fournisseur
+            </label>
+            <input
+              id="supplierName"
+              type="text"
+              [disabled]="isSelectedLocked()"
+              [ngModel]="formSupplierName()"
+              (ngModelChange)="formSupplierName.set($event)"
+              placeholder="Nom ou raison sociale du fournisseur"
+              class="h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 disabled:bg-slate-50 disabled:text-slate-500"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="taxId" class="block text-xs font-semibold text-secondary mb-1.5">
+                N° IFU / NIF Détecté
+              </label>
+              <input
+                id="taxId"
+                type="text"
+                [disabled]="isSelectedLocked()"
+                [ngModel]="formTaxIdentifier()"
+                (ngModelChange)="formTaxIdentifier.set($event)"
+                placeholder="Ex: 0123456789..."
+                class="h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-on-surface placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 disabled:bg-slate-50 disabled:text-slate-500"
+              />
+            </div>
+
+            <div>
+              <label for="invoiceNumber" class="block text-xs font-semibold text-secondary mb-1.5">
+                N° de Facture
+              </label>
+              <input
+                id="invoiceNumber"
+                type="text"
+                [disabled]="isSelectedLocked()"
+                [ngModel]="formInvoiceNumber()"
+                (ngModelChange)="formInvoiceNumber.set($event)"
+                placeholder="Ex: FAC-2026-001..."
+                class="h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-on-surface placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 disabled:bg-slate-50 disabled:text-slate-500"
+              />
+            </div>
+
+            <div>
+              <label for="invoiceDate" class="block text-xs font-semibold text-secondary mb-1.5">
+                Date Facture
+              </label>
+              <input
+                id="invoiceDate"
+                type="date"
+                [disabled]="isSelectedLocked()"
+                [ngModel]="formInvoiceDate()"
+                (ngModelChange)="formInvoiceDate.set($event)"
+                class="h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 disabled:bg-slate-50 disabled:text-slate-500"
+              />
+            </div>
+
+            <div>
+              <label for="fileHash" class="block text-xs font-semibold text-secondary mb-1.5">
+                Empreinte SHA-256
+              </label>
+              <input
+                id="fileHash"
+                type="text"
+                readonly
+                [value]="inv.file_hash"
+                class="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-xs text-slate-500 focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloc Sombre Calcul TTC / TVA / Base HT -->
+        <div class="rounded-2xl bg-navy p-5 text-white shadow-md border border-navy-line">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+            <!-- TOTAL TTC -->
+            <div>
+              <label for="totalTtc" class="block text-[11px] font-semibold uppercase tracking-wider text-navy-muted mb-1.5">
+                TOTAL TTC (FCFA)
+              </label>
+              <input
+                id="totalTtc"
+                type="number"
+                min="0"
+                step="1"
+                [disabled]="isSelectedLocked()"
+                [ngModel]="formTotalTtc()"
+                (ngModelChange)="onTotalTtcChange($event)"
+                class="h-10 w-full rounded-xl border border-navy-line bg-navy-raised px-3 tabular text-sm font-bold text-white focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/25 disabled:opacity-60"
+              />
+            </div>
+
+            <!-- Régime TVA -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="vatMode" class="text-[11px] font-semibold text-navy-muted">
+                  Régime TVA (Taux)
+                </label>
+                @if (formVatMode() === 'CUSTOM') {
+                  <span class="rounded bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                    Custom
+                  </span>
+                }
+              </div>
+              <app-select
+                id="vatMode"
+                [options]="vatModeOptions"
+                [value]="formVatMode()"
+                (valueChange)="onVatModeChange($event ?? '18')"
+                [disabled]="isSelectedLocked()"
+                variant="dark"
+                [searchable]="false"
+              />
+
+              @if (formVatMode() === 'CUSTOM') {
+                <div class="mt-2 flex items-center gap-2">
+                  <span class="text-[11px] font-semibold text-amber-300 shrink-0">Taux % :</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    [disabled]="isSelectedLocked()"
+                    [ngModel]="formVatRate()"
+                    (ngModelChange)="onCustomVatRateChange($event)"
+                    class="h-8 w-20 rounded-lg border border-amber-400/60 bg-navy px-2 tabular text-xs font-bold text-amber-200 focus:outline-none"
+                  />
+                </div>
+              }
+            </div>
+
+            <!-- Base HT -->
+            <div>
+              <span class="block text-[11px] font-semibold text-navy-muted mb-1.5">
+                Base HT (FCFA)
+              </span>
+              <div class="flex h-10 items-center rounded-xl border border-navy-line bg-navy-raised/70 px-3 tabular text-sm font-bold text-slate-100">
+                {{ baseHt() | fcfa }}
+              </div>
+            </div>
+
+            <!-- Montant TVA -->
+            <div>
+              <span class="block text-[11px] font-semibold text-navy-muted mb-1.5">
+                Montant TVA ({{ effectiveVatRate() | number:'1.2-2' }}%)
+              </span>
+              <div class="flex h-10 items-center rounded-xl border border-navy-line bg-navy-raised/70 px-3 tabular text-sm font-bold text-brand-teal">
+                {{ vatAmount() | fcfa }}
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-navy-line flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
+            <span class="text-navy-muted">
+              * Le calcul de la Base HT et de la TVA est automatiquement synchronisé selon le taux de TVA appliqué.
+            </span>
+            @if (formVatMode() === 'CUSTOM') {
+              <span class="inline-flex items-center gap-1 font-semibold text-amber-300 shrink-0">
+                <lucide-icon name="alert-triangle" size="13" />
+                Taux dérogatoire Custom détecté ({{ effectiveVatRate() | number:'1.2-2' }}%) — Contrôle fiscal conseillé
+              </span>
+            }
+          </div>
+        </div>
+
+        <!-- Compte de Charge SYSCOHADA & Tiers Fournisseur -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <app-select
+            id="chargeAccount"
+            label="Compte de Charge (SYSCOHADA)"
+            [options]="accountSelectOptions()"
+            [value]="formAccountId()"
+            (valueChange)="formAccountId.set($event ?? null)"
+            [disabled]="isSelectedLocked()"
+            [clearable]="true"
+            placeholder="-- Sélectionner un compte --"
+            searchPlaceholder="Rechercher par code (605, 628) ou libellé..."
+          />
+
+          <app-select
+            id="supplierThirdParty"
+            label="Tiers Fournisseur (Compte 4011)"
+            [options]="supplierSelectOptions()"
+            [value]="formThirdPartyId()"
+            (valueChange)="formThirdPartyId.set($event ?? '')"
+            [disabled]="isSelectedLocked()"
+            placeholder="-- Création automatique / Aucun tiers --"
+            searchPlaceholder="Rechercher un fournisseur ou code 4011..."
+          />
+        </div>
+
+        <!-- Simulation de l'Écriture ACH (Comptes Impactés) -->
+        <div class="rounded-2xl bg-navy p-5 text-white shadow-md border border-navy-line">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-navy-line">
+            <div class="flex items-center gap-2">
+              <lucide-icon name="book-open" size="16" class="text-brand-blue" />
+              <h3 class="text-sm font-bold text-white">
+                Simulation de l'Écriture ACH (Comptes Impactés)
+              </h3>
+            </div>
+            <span class="inline-flex items-center gap-1 rounded-md bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-0.5 text-[11px] font-bold text-brand-teal">
+              <span>Écriture Équilibrée</span>
+              <lucide-icon name="check" size="12" />
+            </span>
+          </div>
+
+          <div class="mt-3 overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="text-[11px] text-navy-muted border-b border-navy-line">
+                  <th class="py-2 pr-3 font-semibold">Compte SYSCOHADA</th>
+                  <th class="py-2 px-3 font-semibold">Libellé d'Écriture</th>
+                  <th class="py-2 px-3 text-right font-semibold">Débit</th>
+                  <th class="py-2 pl-3 text-right font-semibold">Crédit</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-navy-line/70">
+                <!-- Ligne Charge HT -->
+                <tr>
+                  <td class="py-2.5 pr-3 font-mono font-bold text-brand-teal">
+                    {{ selectedAccount().code }}
+                  </td>
+                  <td class="py-2.5 px-3 text-slate-200">
+                    {{ selectedAccount().name }}
+                  </td>
+                  <td class="py-2.5 px-3 text-right tabular font-bold text-white">
+                    {{ baseHt() | fcfa }} FCFA
+                  </td>
+                  <td class="py-2.5 pl-3 text-right text-navy-muted">—</td>
+                </tr>
+
+                <!-- Ligne TVA Récupérable -->
+                <tr>
+                  <td class="py-2.5 pr-3 font-mono font-bold text-brand-teal">4454</td>
+                  <td class="py-2.5 px-3 text-slate-200">
+                    TVA récupérable sur prestations / charges ({{ effectiveVatRate() | number:'1.0-2' }}%)
+                  </td>
+                  <td class="py-2.5 px-3 text-right tabular font-bold text-white">
+                    {{ vatAmount() | fcfa }} FCFA
+                  </td>
+                  <td class="py-2.5 pl-3 text-right text-navy-muted">—</td>
+                </tr>
+
+                <!-- Ligne Fournisseur TTC -->
+                <tr>
+                  <td class="py-2.5 pr-3 font-mono font-bold text-brand-teal">
+                    {{ selectedSupplier().code }}
+                  </td>
+                  <td class="py-2.5 px-3 text-slate-200">
+                    Fournisseur : {{ selectedSupplier().name }}
+                  </td>
+                  <td class="py-2.5 px-3 text-right text-navy-muted">—</td>
+                  <td class="py-2.5 pl-3 text-right tabular font-bold text-brand-teal">
+                    {{ totalTtcRounded() | fcfa }} FCFA
+                  </td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="border-t border-navy-line font-bold">
+                  <td colspan="2" class="pt-3 pr-3 text-[11px] uppercase tracking-wider text-navy-muted">
+                    TOTAL VÉRIFICATION
+                  </td>
+                  <td class="pt-3 px-3 text-right tabular text-brand-teal">
+                    {{ baseHt() + vatAmount() | fcfa }} FCFA
+                  </td>
+                  <td class="pt-3 pl-3 text-right tabular text-brand-teal">
+                    {{ totalTtcRounded() | fcfa }} FCFA
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Boutons d'Action Bas de Formulaire -->
+        @if (!isSelectedLocked()) {
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <button
+              type="button"
+              (click)="saveDraft()"
+              [disabled]="savingDraft() || confirmingEntry()"
+              class="inline-flex items-center justify-center gap-2 rounded-xl bg-navy px-4 py-3 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-navy-raised disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              @if (savingDraft()) {
+                <lucide-icon name="loader-2" size="16" class="animate-spin" />
+                <span>Enregistrement...</span>
+              } @else {
+                <lucide-icon name="save" size="16" />
+                <span>Enregistrer les Modifications (Brouillon)</span>
+              }
+            </button>
+
+            <button
+              type="button"
+              (click)="confirmAndPostEntry()"
+              [disabled]="savingDraft() || confirmingEntry()"
+              class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              @if (confirmingEntry()) {
+                <lucide-icon name="loader-2" size="16" class="animate-spin" />
+                <span>Génération de l'écriture...</span>
+              } @else {
+                <lucide-icon name="check" size="16" />
+                <span>Valider &amp; Générer l'Écriture ACH</span>
+              }
+            </button>
+          </div>
+        }
+      } @else {
+        <!-- État vide si aucune facture sélectionnée -->
+        <div class="flex flex-col items-center justify-center py-20 text-center">
+          <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-container-low text-primary mb-3">
+            <lucide-icon name="file-text" size="26" />
+          </div>
+          <h3 class="text-base font-bold text-on-surface">
+            Sélectionnez une facture à traiter
+          </h3>
+          <p class="mt-1.5 max-w-md text-xs sm:text-sm text-secondary">
+            Cliquez sur une facture importée dans la liste de gauche ou importez un nouveau fichier PDF/image pour contrôler son imputation SYSCOHADA et générer l'écriture ACH.
+          </p>
+        </div>
+      }
+    </section>
+  </div>
+</div>

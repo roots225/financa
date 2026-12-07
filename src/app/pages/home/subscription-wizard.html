@@ -1,0 +1,788 @@
+<div class="space-y-8">
+  <!-- ÉTAPE 1 SUR 4 : Nature de l'organisation -->
+  <section class="rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-[0_2px_16px_rgba(13,26,46,0.04)]">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between mb-6">
+      <div>
+        <span class="block text-xs font-bold uppercase tracking-wider text-primary">
+          ÉTAPE 1 SUR 4
+        </span>
+        <h3 class="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-on-surface">
+          Quelle est la nature de l'organisation qui s'abonne ?
+        </h3>
+      </div>
+      <p class="text-xs sm:text-sm font-medium text-secondary">
+        Adapte automatiquement les Packs et les règles fiscales CI 2026
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      @for (org of orgTypes; track org.id) {
+        @let isSelected = selectedOrgType() === org.id;
+        <button
+          type="button"
+          (click)="selectOrgType(org.id)"
+          class="group relative flex flex-col justify-between rounded-2xl border-2 p-4 text-left transition-all duration-200 cursor-pointer"
+          [class.border-primary]="isSelected"
+          [class.bg-primary/[0.02]]="isSelected"
+          [class.ring-4]="isSelected"
+          [class.ring-primary/10]="isSelected"
+          [class.border-slate-200]="!isSelected"
+          [class.bg-white]="!isSelected"
+          [class.hover:border-slate-300]="!isSelected"
+          [class.hover:shadow-sm]="!isSelected"
+        >
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div
+                class="flex h-9 w-9 items-center justify-center rounded-xl transition-colors"
+                [class.bg-primary/10]="isSelected"
+                [class.text-primary]="isSelected"
+                [class.bg-slate-100]="!isSelected"
+                [class.text-slate-500]="!isSelected"
+              >
+                <lucide-icon [name]="org.icon" size="18" />
+              </div>
+              @if (isSelected) {
+                <lucide-icon name="check-circle-2" size="20" class="text-primary shrink-0" />
+              }
+            </div>
+
+            <h4 class="text-sm font-bold text-on-surface leading-snug">
+              {{ org.title }}
+            </h4>
+            <p class="mt-1.5 text-xs text-secondary leading-relaxed">
+              {{ org.description }}
+            </p>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100">
+            <span class="inline-block rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 leading-tight">
+              {{ org.badge }}
+            </span>
+          </div>
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- ÉTAPE 2 SUR 4 : Choix du Pack & Périodicité -->
+  <section class="rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-[0_2px_16px_rgba(13,26,46,0.04)]">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between mb-7">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-primary">
+            ÉTAPE 2 SUR 4
+          </span>
+          @if (plansSource() === 'api') {
+            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200/70">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+              Tarifs synchronisés API
+            </span>
+          }
+        </div>
+        <h3 class="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-on-surface">
+          Choisissez votre Pack Finança &amp; votre Périodicité
+        </h3>
+      </div>
+
+      <!-- Segmented Billing Cycle Switcher -->
+      <div
+        class="inline-flex items-center rounded-xl bg-slate-100 p-1 self-start lg:self-auto"
+        role="tablist"
+        aria-label="Périodicité de facturation"
+      >
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="billingCycle() === 'MENSUEL'"
+          (click)="setBillingCycle('MENSUEL')"
+          class="rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer"
+          [class.bg-navy]="billingCycle() === 'MENSUEL'"
+          [class.text-white]="billingCycle() === 'MENSUEL'"
+          [class.shadow-sm]="billingCycle() === 'MENSUEL'"
+          [class.text-slate-600]="billingCycle() !== 'MENSUEL'"
+          [class.hover:text-on-surface]="billingCycle() !== 'MENSUEL'"
+        >
+          Mensuel
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="billingCycle() === 'TRIMESTRIEL'"
+          (click)="setBillingCycle('TRIMESTRIEL')"
+          class="rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer"
+          [class.bg-navy]="billingCycle() === 'TRIMESTRIEL'"
+          [class.text-white]="billingCycle() === 'TRIMESTRIEL'"
+          [class.shadow-sm]="billingCycle() === 'TRIMESTRIEL'"
+          [class.text-slate-600]="billingCycle() !== 'TRIMESTRIEL'"
+          [class.hover:text-on-surface]="billingCycle() !== 'TRIMESTRIEL'"
+        >
+          Trimestriel (-5%)
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="billingCycle() === 'ANNUEL'"
+          (click)="setBillingCycle('ANNUEL')"
+          class="rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer"
+          [class.bg-navy]="billingCycle() === 'ANNUEL'"
+          [class.text-white]="billingCycle() === 'ANNUEL'"
+          [class.shadow-sm]="billingCycle() === 'ANNUEL'"
+          [class.text-slate-600]="billingCycle() !== 'ANNUEL'"
+          [class.hover:text-on-surface]="billingCycle() !== 'ANNUEL'"
+        >
+          Annuel (2 mois offerts)
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading Skeleton -->
+    @if (plansLoading()) {
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <div class="rounded-2xl border border-slate-200 p-5 animate-pulse space-y-4">
+            <div class="h-5 w-28 rounded bg-slate-200"></div>
+            <div class="h-6 w-3/4 rounded bg-slate-200"></div>
+            <div class="h-12 w-full rounded bg-slate-100"></div>
+            <div class="h-8 w-1/2 rounded bg-slate-200"></div>
+            <div class="h-28 w-full rounded-xl bg-slate-100"></div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+        @for (plan of plans(); track plan.id) {
+          @let isSelected = selectedPlanCode() === plan.code;
+          @let recommended = isPlanRecommended(plan);
+          @let price = getPlanPrice(plan, billingCycle());
+          @let extraPrice = getExtraCompanyPrice(plan);
+          @let modulesCount = getIncludedModulesCount(plan);
+
+          <div
+            role="button"
+            tabindex="0"
+            (click)="selectPlan(plan)"
+            (keydown.enter)="selectPlan(plan)"
+            (keydown.space)="$event.preventDefault(); selectPlan(plan)"
+            class="relative flex flex-col justify-between rounded-2xl border-2 p-5 transition-all duration-200 cursor-pointer"
+            [class.border-primary]="isSelected"
+            [class.bg-primary/[0.015]]="isSelected"
+            [class.ring-4]="isSelected"
+            [class.ring-primary/10]="isSelected"
+            [class.shadow-md]="isSelected"
+            [class.border-slate-200]="!isSelected"
+            [class.bg-white]="!isSelected"
+            [class.hover:border-slate-300]="!isSelected"
+            [class.hover:shadow-sm]="!isSelected"
+          >
+            <!-- Badge Recommandé -->
+            @if (recommended) {
+              <span class="absolute -top-3 right-4 rounded-full bg-primary px-3 py-0.5 text-[11px] font-bold text-white shadow-sm">
+                Recommandé
+              </span>
+            }
+
+            <div>
+              <!-- Header row: Régimes badge + Selected check -->
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="inline-flex items-center rounded-md bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-primary">
+                  RÉGIMES : {{ plan.recommended_tax_regimes || 'TOUS' }}
+                </span>
+                @if (isSelected) {
+                  <lucide-icon name="check-circle-2" size="20" class="text-primary shrink-0" />
+                }
+              </div>
+
+              <!-- Plan Name & Description -->
+              <h4 class="text-base font-bold text-on-surface leading-snug">
+                {{ plan.name }}
+              </h4>
+              <p
+                class="mt-2 text-xs text-secondary leading-relaxed line-clamp-3"
+                [title]="plan.description || ''"
+              >
+                {{ plan.description }}
+              </p>
+
+              <!-- Price -->
+              <div class="mt-4 pt-4 border-t border-slate-100">
+                <div class="flex items-baseline gap-1.5">
+                  <span class="tabular text-2xl font-extrabold tracking-tight text-on-surface">
+                    {{ price | fcfa }}
+                  </span>
+                  <span class="text-xs font-semibold text-secondary">FCFA HT</span>
+                </div>
+                <p class="mt-1 text-[11px] text-secondary">
+                  Facturation {{ periodLabel() }} &bull; +{{ extraPrice | fcfa }} F/dossier suppl.
+                </p>
+              </div>
+
+              <!-- Quotas Box -->
+              <div class="mt-4 rounded-xl border border-slate-100 bg-slate-50/80 p-3 space-y-1.5 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-secondary">Dossiers sociétés :</span>
+                  <span class="font-bold text-on-surface tabular">{{ plan.max_companies ?? 1 }} inclus</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-secondary">Sites / Boutiques :</span>
+                  <span class="font-bold text-on-surface tabular">{{ plan.max_branches_per_company ?? 1 }} / société</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-secondary">Utilisateurs RBAC :</span>
+                  <span class="font-bold text-on-surface tabular">{{ plan.max_users ?? 1 }} comptes</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-secondary">Scans OCR IA / mois :</span>
+                  <span class="font-bold text-primary tabular">{{ plan.monthly_ocr_quota | fcfa }} scans</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Footer Row -->
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+              <span class="text-success">
+                {{ modulesCount }} / 15 modules inclus
+              </span>
+              <span
+                class="inline-flex items-center gap-1 transition-colors"
+                [class.text-primary]="true"
+                [class.font-bold]="isSelected"
+              >
+                <span>{{ isSelected ? 'Sélectionné' : 'Choisir' }}</span>
+                <lucide-icon name="arrow-right" size="13" />
+              </span>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- ÉTAPE 3 SUR 4 : Modules inclus & Options à la carte -->
+  <section class="rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-[0_2px_16px_rgba(13,26,46,0.04)]">
+    <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between mb-6">
+      <div class="max-w-2xl">
+        <span class="block text-xs font-bold uppercase tracking-wider text-primary">
+          ÉTAPE 3 SUR 4
+        </span>
+        <h3 class="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-on-surface">
+          Modules inclus dans « {{ selectedPlan().name }} » &amp; Options à la carte
+        </h3>
+        <p class="mt-1.5 text-xs sm:text-sm text-secondary">
+          Les modules marqués d'un cadenas sont absents de ce pack mais peuvent être débloqués individuellement (+10 000 FCFA/mois par module).
+        </p>
+      </div>
+
+      <!-- Extra Quotas Inputs -->
+      <div class="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
+        <label class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs font-semibold text-on-surface">
+          <span>Dossiers / Filiales suppl. :</span>
+          <input
+            type="number"
+            min="0"
+            max="500"
+            [ngModel]="extraCompanies()"
+            (ngModelChange)="updateExtraCompanies($event)"
+            class="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-center tabular font-bold text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+        </label>
+        <label class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs font-semibold text-on-surface">
+          <span>Scans OCR suppl. (+100) :</span>
+          <input
+            type="number"
+            min="0"
+            max="200"
+            [ngModel]="extraOcrBlocks()"
+            (ngModelChange)="updateExtraOcrBlocks($event)"
+            class="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-center tabular font-bold text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+        </label>
+      </div>
+    </div>
+
+    <!-- 15 Feature Modules Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+      @for (mod of featureModules; track mod.key) {
+        @let included = isFeatureIncluded(mod.key);
+        @let addonActive = !included && isAddonSelected(mod.key);
+
+        <button
+          type="button"
+          (click)="toggleAddon(mod.key)"
+          [disabled]="included"
+          class="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-all"
+          [class.border-emerald-200]="included"
+          [class.bg-emerald-50/60]="included"
+          [class.cursor-default]="included"
+          [class.border-primary]="addonActive"
+          [class.bg-blue-50/70]="addonActive"
+          [class.ring-2]="addonActive"
+          [class.ring-primary/15]="addonActive"
+          [class.border-slate-200]="!included && !addonActive"
+          [class.bg-slate-50/60]="!included && !addonActive"
+          [class.hover:border-primary/50]="!included && !addonActive"
+          [class.hover:bg-white]="!included && !addonActive"
+          [class.cursor-pointer]="!included"
+        >
+          <div class="flex items-center gap-2.5 min-w-0">
+            @if (included) {
+              <lucide-icon name="check-circle-2" size="17" class="text-emerald-600 shrink-0" />
+            } @else if (addonActive) {
+              <lucide-icon name="unlock" size="17" class="text-primary shrink-0" />
+            } @else {
+              <lucide-icon name="lock" size="16" class="text-slate-400 shrink-0" />
+            }
+            <span
+              class="text-xs font-semibold leading-snug"
+              [class.text-on-surface]="included || addonActive"
+              [class.text-slate-600]="!included && !addonActive"
+            >
+              {{ mod.label }}
+            </span>
+          </div>
+
+          @if (included) {
+            <span class="shrink-0 rounded-md bg-emerald-100/90 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+              Inclus
+            </span>
+          } @else if (addonActive) {
+            <span class="shrink-0 rounded-md bg-primary px-2 py-0.5 text-[11px] font-bold text-white">
+              +10k/m
+            </span>
+          } @else {
+            <span class="shrink-0 rounded-md bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+              Verrouillé
+            </span>
+          }
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- ÉTAPE 4 SUR 4 : Pays OHADA, Profil Fiscal & Devis d'Abonnement -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Card: Form (8 cols) -->
+    <form
+      id="subscription-onboard-form"
+      (submit)="submitSubscription($event)"
+      class="lg:col-span-8 rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-[0_2px_16px_rgba(13,26,46,0.04)]"
+    >
+      <!-- Header + Country Pills -->
+      <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between mb-5">
+        <div>
+          <span class="block text-xs font-bold uppercase tracking-wider text-primary">
+            ÉTAPE 4 SUR 4
+          </span>
+          <h3 class="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-on-surface">
+            Pays OHADA, Profil Fiscal ({{ selectedCountry().name }}) &amp; Administrateur
+          </h3>
+        </div>
+
+        <div class="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
+          @for (c of countries; track c.code) {
+            @let active = selectedCountryCode() === c.code;
+            <button
+              type="button"
+              (click)="selectCountry(c.code)"
+              class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer"
+              [class.bg-navy]="active"
+              [class.text-white]="active"
+              [class.shadow-sm]="active"
+              [class.text-slate-700]="!active"
+              [class.hover:bg-white/70]="!active"
+            >
+              <span>{{ c.flag }}</span>
+              <span>{{ c.name }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Country Fiscal Info Banner -->
+      <div class="mb-6 grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-xl border border-blue-100 bg-surface-container-low/70 p-4">
+        <div>
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-secondary">
+            FACTURATION CERTIFIÉE
+          </span>
+          <p class="mt-1 text-xs font-bold text-on-surface leading-snug">
+            {{ selectedCountry().certifiedInvoicing }}
+          </p>
+        </div>
+        <div>
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-secondary">
+            IMPÔT BÉNÉFICES &amp; MINIMUM
+          </span>
+          <p class="mt-1 text-xs font-bold text-on-surface leading-snug">
+            {{ selectedCountry().corporateTaxSummary }}
+          </p>
+        </div>
+        <div>
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-secondary">
+            PAIE &amp; CHARGES SOCIALES
+          </span>
+          <p class="mt-1 text-xs font-bold text-on-surface leading-snug">
+            {{ selectedCountry().payrollSummary }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Form Inputs Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="orgName" class="block text-xs font-bold text-on-surface mb-1.5">
+            Nom de l'Organisation / Groupe / CGA / Cabinet <span class="text-error">*</span>
+          </label>
+          <input
+            id="orgName"
+            name="orgName"
+            type="text"
+            required
+            [ngModel]="organizationName()"
+            (ngModelChange)="organizationName.set($event)"
+            placeholder="Ex: Ivoire Agro-Industrie SARL ou CGA Abidjan"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-on-surface placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </div>
+
+        <div>
+          <label for="companyName" class="block text-xs font-bold text-on-surface mb-1.5">
+            Raison Sociale du 1er Dossier Société (Company)
+          </label>
+          <input
+            id="companyName"
+            name="companyName"
+            type="text"
+            [ngModel]="companyName()"
+            (ngModelChange)="companyName.set($event)"
+            placeholder="Laisser vide si identique au nom de l'organisation"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-on-surface placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </div>
+
+        <div>
+          <label for="taxNumber" class="block text-xs font-bold text-on-surface mb-1.5">
+            {{ selectedCountry().taxIdLabel }}
+          </label>
+          <input
+            id="taxNumber"
+            name="taxNumber"
+            type="text"
+            [ngModel]="taxNumber()"
+            (ngModelChange)="taxNumber.set($event)"
+            [placeholder]="selectedCountry().taxIdPlaceholder"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-on-surface placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </div>
+
+        <div>
+          <label for="rccm" class="block text-xs font-bold text-on-surface mb-1.5">
+            N° RCCM / Agrément CGA / Ordre National
+          </label>
+          <input
+            id="rccm"
+            name="rccm"
+            type="text"
+            [ngModel]="registrationNumber()"
+            (ngModelChange)="registrationNumber.set($event)"
+            [placeholder]="selectedCountry().rccmPlaceholder"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-on-surface placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </div>
+
+        <div>
+          <label for="taxRegime" class="block text-xs font-bold text-on-surface mb-1.5">
+            Régime d'Imposition ({{ selectedCountry().name }})
+          </label>
+          <app-select
+            id="taxRegime"
+            [options]="taxRegimeOptions"
+            [value]="taxRegime()"
+            (valueChange)="taxRegime.set($event ?? 'RSI')"
+            searchPlaceholder="Rechercher un régime (TCE, TEE, RME, RSI, RNI)..."
+          />
+        </div>
+
+        <div>
+          <label for="fiscalSector" class="block text-xs font-bold text-on-surface mb-1.5">
+            Secteur d'Activité Fiscal
+          </label>
+          <app-select
+            id="fiscalSector"
+            [options]="fiscalSectorOptions"
+            [value]="fiscalSector()"
+            (valueChange)="fiscalSector.set($event ?? fiscalSectors[0])"
+            searchPlaceholder="Rechercher un secteur d'activité..."
+          />
+        </div>
+
+        <div>
+          <label for="adminName" class="block text-xs font-bold text-on-surface mb-1.5">
+            Nom &amp; Prénoms de l'Administrateur <span class="text-error">*</span>
+          </label>
+          <input
+            id="adminName"
+            name="adminName"
+            type="text"
+            required
+            [ngModel]="adminFullName()"
+            (ngModelChange)="adminFullName.set($event)"
+            placeholder="Ex: Kouadio Marc (Gérant / DAF)"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-on-surface placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </div>
+
+        <div>
+          <label for="adminEmail" class="block text-xs font-bold text-on-surface mb-1.5">
+            Email Professionnel &amp; Facturation <span class="text-error">*</span>
+          </label>
+          <input
+            id="adminEmail"
+            name="adminEmail"
+            type="email"
+            required
+            [ngModel]="adminEmail()"
+            (ngModelChange)="adminEmail.set($event)"
+            placeholder="direction@entreprise.ci"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-on-surface placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </div>
+
+        <div class="sm:col-span-2 lg:col-span-1">
+          <label for="phone" class="block text-xs font-bold text-on-surface mb-1.5">
+            Téléphone / Mobile Money (Wave / OM)
+          </label>
+          <input
+            id="phone"
+            name="phone"
+            type="tel"
+            [ngModel]="phone()"
+            (ngModelChange)="phone.set($event)"
+            [placeholder]="selectedCountry().phonePlaceholder"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-on-surface placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </div>
+      </div>
+
+      <!-- Checkboxes -->
+      <div class="mt-5 space-y-2.5 pt-4 border-t border-slate-100">
+        <label class="flex items-start gap-2.5 text-xs sm:text-sm text-on-surface cursor-pointer">
+          <input
+            type="checkbox"
+            name="isCgaMember"
+            [ngModel]="isCgaMember()"
+            (ngModelChange)="isCgaMember.set($event)"
+            class="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+          />
+          <span>Adhérent CGA (Réduit la TEE de 4% à 3% et le RME de 6% à 4%)</span>
+        </label>
+
+        <label class="flex items-start gap-2.5 text-xs sm:text-sm text-on-surface cursor-pointer">
+          <input
+            type="checkbox"
+            name="isStartupLabeled"
+            [ngModel]="isStartupLabeled()"
+            (ngModelChange)="isStartupLabeled.set($event)"
+            class="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+          />
+          <span>Startup Numérique Labellisée (Exonération IS / IMF / Patente / Employeur 3 ans)</span>
+        </label>
+      </div>
+
+      <!-- Inline Validation / API Error -->
+      @if (submitError()) {
+        <div class="mt-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+          <lucide-icon name="alert-circle" size="16" class="shrink-0 mt-0.5" />
+          <span>{{ submitError() }}</span>
+        </div>
+      }
+    </form>
+
+    <!-- Right Dark Card: DEVIS D'ABONNEMENT (4 cols) -->
+    <aside class="lg:col-span-4 rounded-2xl bg-navy text-white p-6 shadow-xl border border-navy-line lg:sticky lg:top-24">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold uppercase tracking-widest text-brand-blue">
+          DEVIS D'ABONNEMENT
+        </span>
+        <span class="rounded-md bg-primary/30 border border-brand-blue/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-200">
+          {{ periodBadge() }}
+        </span>
+      </div>
+
+      <h4 class="mt-3 text-lg font-bold leading-snug text-white">
+        {{ selectedPlan().name }}
+      </h4>
+      <p class="mt-1 text-xs text-navy-muted">
+        {{ totalCompaniesQuota() }} dossier(s) société(s) &bull; {{ totalOcrQuota() | fcfa }} scans OCR/mois
+      </p>
+
+      <!-- Cost Breakdown -->
+      <div class="mt-5 space-y-2.5 border-t border-navy-line pt-4 text-xs">
+        <div class="flex items-center justify-between gap-2 text-slate-300">
+          <span>Forfait socle ({{ periodLabel() }}) :</span>
+          <span class="tabular font-semibold text-white">{{ basePriceHt() | fcfa }} FCFA</span>
+        </div>
+
+        @if (extraCompanies() > 0) {
+          <div class="flex items-center justify-between gap-2 text-slate-300">
+            <span>Dossiers suppl. (×{{ extraCompanies() }}) :</span>
+            <span class="tabular font-semibold text-white">{{ extraCompaniesCostHt() | fcfa }} FCFA</span>
+          </div>
+        }
+
+        @if (extraOcrBlocks() > 0) {
+          <div class="flex items-center justify-between gap-2 text-slate-300">
+            <span>Scans OCR suppl. (+{{ extraOcrBlocks() * 100 }}) :</span>
+            <span class="tabular font-semibold text-white">{{ extraOcrCostHt() | fcfa }} FCFA</span>
+          </div>
+        }
+
+        @if (activeAddonKeys().length > 0) {
+          <div class="flex items-center justify-between gap-2 text-slate-300">
+            <span>Modules à la carte (×{{ activeAddonKeys().length }}) :</span>
+            <span class="tabular font-semibold text-white">{{ addonsCostHt() | fcfa }} FCFA</span>
+          </div>
+        }
+
+        <div class="border-t border-navy-line pt-2.5 flex items-center justify-between gap-2 text-slate-200 font-semibold">
+          <span>Total HT :</span>
+          <span class="tabular">{{ totalHt() | fcfa }} FCFA</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-navy-muted">
+          <span>TVA ({{ vatRatePercent() }}%) :</span>
+          <span class="tabular">{{ vatAmount() | fcfa }} FCFA</span>
+        </div>
+
+        <div class="border-t border-navy-line pt-3 flex items-baseline justify-between gap-2">
+          <span class="text-sm font-bold text-brand-teal">Net TTC à régler :</span>
+          <span class="tabular text-xl font-extrabold text-brand-teal">
+            {{ netTtc() | fcfa }} FCFA
+          </span>
+        </div>
+      </div>
+
+      <!-- Payment Methods -->
+      <div class="mt-6">
+        <p class="text-[11px] font-medium text-navy-muted leading-snug mb-2.5">
+          Moyen de paiement périodique (Exemption plafond espèces Mobile Money 2026)
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          @for (pm of paymentMethods; track pm.id) {
+            @let pmSelected = paymentMethod() === pm.id;
+            <button
+              type="button"
+              (click)="selectPaymentMethod(pm.id)"
+              class="rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-all cursor-pointer"
+              [class.bg-primary]="pmSelected"
+              [class.border-brand-blue]="pmSelected"
+              [class.text-white]="pmSelected"
+              [class.shadow-md]="pmSelected"
+              [class.bg-navy-raised]="!pmSelected"
+              [class.border-navy-line]="!pmSelected"
+              [class.text-slate-200]="!pmSelected"
+              [class.hover:border-slate-500]="!pmSelected"
+            >
+              {{ pm.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <button
+        type="submit"
+        form="subscription-onboard-form"
+        [disabled]="submitting()"
+        class="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-success-container px-4 py-3.5 text-sm font-bold text-navy transition-all hover:bg-brand-teal disabled:opacity-60 disabled:cursor-not-allowed shadow-lg shadow-brand-teal/20 cursor-pointer"
+      >
+        @if (submitting()) {
+          <lucide-icon name="loader-2" size="18" class="animate-spin" />
+          <span>Activation &amp; Provisionnement...</span>
+        } @else {
+          <lucide-icon name="check" size="18" />
+          <span>Activer l'Abonnement &amp; Créer le Dossier</span>
+        }
+      </button>
+
+      <p class="mt-3 text-center text-[11px] text-navy-muted">
+        Activation instantanée &bull; Exercice comptable SYSCOHADA ouvert automatiquement
+      </p>
+    </aside>
+  </section>
+
+  <!-- Success Confirmation Banner / Modal Overlay -->
+  @if (onboardingSuccess(); as result) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-navy/70 backdrop-blur-sm p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="onboard-success-title"
+    >
+      <div class="w-full max-w-lg rounded-2xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-200">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+            <lucide-icon name="check-circle-2" size="26" />
+          </div>
+          <button
+            type="button"
+            (click)="resetAfterSuccess()"
+            aria-label="Fermer"
+            class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+          >
+            <lucide-icon name="x" size="18" />
+          </button>
+        </div>
+
+        <h3 id="onboard-success-title" class="text-xl font-bold text-on-surface">
+          Abonnement activé &amp; Dossier créé !
+        </h3>
+        <p class="mt-1.5 text-sm text-secondary">
+          Votre organisation <strong class="text-on-surface">{{ result.organizationName }}</strong> et son premier dossier société sont opérationnels.
+        </p>
+
+        <div class="mt-5 rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-2 text-xs">
+          <div class="flex justify-between gap-2">
+            <span class="text-secondary">Pack souscrit :</span>
+            <span class="font-bold text-on-surface text-right">{{ result.planName }}</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-secondary">Dossier société :</span>
+            <span class="font-semibold text-on-surface">{{ result.companyName }} ({{ result.taxRegime }})</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-secondary">Pays fiscal :</span>
+            <span class="font-semibold text-on-surface">{{ result.countryName }}</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-secondary">Périodicité &amp; Paiement :</span>
+            <span class="font-semibold text-on-surface">{{ result.billingCycleLabel }} &bull; {{ result.paymentMethodLabel }}</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-secondary">Administrateur RBAC :</span>
+            <span class="font-semibold text-on-surface">{{ result.adminEmail }}</span>
+          </div>
+          <div class="border-t border-slate-200 pt-2 flex justify-between gap-2 text-sm">
+            <span class="font-bold text-on-surface">Net TTC :</span>
+            <span class="tabular font-extrabold text-success">{{ result.netTtc | fcfa }} FCFA</span>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-col sm:flex-row gap-3">
+          <a
+            routerLink="/login"
+            class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white hover:bg-brand-deep transition-colors"
+          >
+            <span>Connexion à mon espace</span>
+            <lucide-icon name="arrow-right" size="16" />
+          </a>
+          <a
+            routerLink="/dashboard"
+            class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-on-surface hover:bg-slate-50 transition-colors"
+          >
+            <span>Tableau de bord</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  }
+</div>

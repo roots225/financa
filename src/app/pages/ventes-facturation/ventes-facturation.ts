@@ -16,29 +16,31 @@ import { FinanceService } from '../../core/finance.service';
 import { FORMAT_PIPES } from '../../core/format';
 import { LucideIconComponent } from '../../core/lucide-icon.component';
 import { ToastService } from '../../core/toast.service';
+import { SelectComponent, SelectOption } from '../../core/ui';
 
 type SalesTab = 'invoices' | 'products' | 'ocr';
 
 @Component({
   selector: 'app-ventes-facturation',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideIconComponent, ...FORMAT_PIPES],
+  imports: [CommonModule, FormsModule, LucideIconComponent, SelectComponent, ...FORMAT_PIPES],
   template: `
     <div class="space-y-6">
       <!-- Page Header -->
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div class="flex items-center gap-2">
-            <span class="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-primary uppercase tracking-wider">
+            <span
+              class="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-primary uppercase tracking-wider"
+            >
               Cycle Commercial & OCR
             </span>
             <span class="text-xs font-mono text-secondary">{{ fin.entity.name }}</span>
           </div>
-          <h1 class="mt-1 text-2xl font-bold tracking-tight text-on-surface">
-            Ventes Normalisées, Catalogue & Ingestion OCR
-          </h1>
+          <h1 class="mt-1 text-2xl font-bold tracking-tight text-on-surface">Ventes Normalisées</h1>
           <p class="text-sm text-secondary">
-            Devis, factures clients avec QR Code fiscal DGI, gestion des stocks et reconnaissance OCR/NLP des factures fournisseurs.
+            Devis, factures clients avec QR Code fiscal DGI, gestion des stocks et reconnaissance
+            OCR/NLP des factures fournisseurs.
           </p>
         </div>
 
@@ -58,25 +60,37 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase text-secondary">Factures & Devis Clients</span>
+            <span class="text-xs font-semibold uppercase text-secondary"
+              >Factures & Devis Clients</span
+            >
             <lucide-icon name="receipt" size="18" class="text-primary" />
           </div>
-          <p class="mt-2 tabular text-2xl font-bold text-slate-900">{{ customerInvoices().length }}</p>
-          <p class="mt-1 text-xs text-secondary">Total TTC : {{ totalCustomerInvoicesTtc() | fcfa }}</p>
+          <p class="mt-2 tabular text-2xl font-bold text-slate-900">
+            {{ customerInvoices().length }}
+          </p>
+          <p class="mt-1 text-xs text-secondary">
+            Total TTC : {{ totalCustomerInvoicesTtc() | fcfa }}
+          </p>
         </div>
 
         <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase text-secondary">Créances & DSO (Balance Âgée)</span>
+            <span class="text-xs font-semibold uppercase text-secondary"
+              >Créances & DSO (Balance Âgée)</span
+            >
             <lucide-icon name="clock" size="18" class="text-brand-teal" />
           </div>
-          <p class="mt-2 tabular text-2xl font-bold text-slate-900">{{ agingTotalReceivables() | fcfa }}</p>
+          <p class="mt-2 tabular text-2xl font-bold text-slate-900">
+            {{ agingTotalReceivables() | fcfa }}
+          </p>
           <p class="mt-1 text-xs text-secondary">DSO moyen : {{ agingDsoDays() }} jours</p>
         </div>
 
         <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase text-secondary">Articles & Services Catalogue</span>
+            <span class="text-xs font-semibold uppercase text-secondary"
+              >Articles & Services Catalogue</span
+            >
             <lucide-icon name="package" size="18" class="text-blue-600" />
           </div>
           <p class="mt-2 tabular text-2xl font-bold text-slate-900">{{ products().length }}</p>
@@ -85,11 +99,17 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
 
         <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase text-secondary">Factures Fournisseurs OCR</span>
+            <span class="text-xs font-semibold uppercase text-secondary"
+              >Factures Fournisseurs OCR</span
+            >
             <lucide-icon name="scan-line" size="18" class="text-amber-600" />
           </div>
-          <p class="mt-2 tabular text-2xl font-bold text-slate-900">{{ supplierInvoices().length }}</p>
-          <p class="mt-1 text-xs text-secondary">Dont {{ pendingOcrCount() }} en brouillon IA à confirmer</p>
+          <p class="mt-2 tabular text-2xl font-bold text-slate-900">
+            {{ supplierInvoices().length }}
+          </p>
+          <p class="mt-1 text-xs text-secondary">
+            Dont {{ pendingOcrCount() }} en brouillon IA à confirmer
+          </p>
         </div>
       </div>
 
@@ -145,28 +165,30 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
 
             <form class="mt-4 space-y-3" (submit)="createCustomerInvoice($event)">
               <div>
-                <label class="block text-xs font-semibold text-slate-700">Type de document</label>
-                <select
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Type de document</label
+                >
+                <app-select
+                  [options]="docTypeOptions"
                   [(ngModel)]="newInvoice.document_type"
                   name="docType"
-                  class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium"
-                >
-                  <option value="INVOICE">Facture de vente (INVOICE)</option>
-                  <option value="QUOTE">Devis / Proforma (QUOTE)</option>
-                </select>
+                  size="sm"
+                  searchPlaceholder="Type de document..."
+                />
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-700">Client (Compte 4111)</label>
-                <select
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Client (Compte 4111)</label
+                >
+                <app-select
+                  [options]="clientSelectOptions()"
                   [(ngModel)]="newInvoice.client"
                   name="client"
-                  class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium"
-                >
-                  @for (c of clients(); track c.id) {
-                    <option [value]="c.id">{{ c.name }} ({{ c.code }})</option>
-                  }
-                </select>
+                  size="sm"
+                  placeholder="Sélectionner un client..."
+                  searchPlaceholder="Rechercher un client ou code 4111..."
+                />
               </div>
 
               <div class="grid grid-cols-2 gap-2">
@@ -191,7 +213,9 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-700">Désignation de la ligne</label>
+                <label class="block text-xs font-semibold text-slate-700"
+                  >Désignation de la ligne</label
+                >
                 <input
                   type="text"
                   [(ngModel)]="newInvoice.description"
@@ -213,7 +237,9 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
                   />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700">Prix Unitaire HT (FCFA)</label>
+                  <label class="block text-xs font-semibold text-slate-700"
+                    >Prix Unitaire HT (FCFA)</label
+                  >
                   <input
                     type="number"
                     [(ngModel)]="newInvoice.unit_price_ht"
@@ -238,12 +264,16 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
           <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
             <div class="flex items-center justify-between mb-4">
               <h2 class="text-sm font-bold text-slate-900">Devis, Factures Normalisées & Avoirs</h2>
-              <span class="text-xs text-secondary">{{ customerInvoices().length }} document(s)</span>
+              <span class="text-xs text-secondary"
+                >{{ customerInvoices().length }} document(s)</span
+              >
             </div>
 
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs">
-                <thead class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary">
+                <thead
+                  class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary"
+                >
                   <tr>
                     <th class="pb-2 pr-3">Numéro / Type</th>
                     <th class="pb-2 pr-3">Client</th>
@@ -258,7 +288,9 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
                     <tr class="hover:bg-slate-50/80">
                       <td class="py-3 pr-3">
                         <div class="font-bold text-slate-900">{{ inv.invoice_number }}</div>
-                        <span class="text-[10px] font-mono text-secondary">{{ inv.document_type_label || inv.document_type }}</span>
+                        <span class="text-[10px] font-mono text-secondary">{{
+                          inv.document_type_label || inv.document_type
+                        }}</span>
                       </td>
                       <td class="py-3 pr-3 font-medium text-slate-800">{{ inv.client_name }}</td>
                       <td class="py-3 pr-3 text-secondary">{{ inv.issue_date }}</td>
@@ -268,8 +300,12 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
                       <td class="py-3 pr-3">
                         <span
                           class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold"
-                          [class.bg-emerald-100]="inv.status === 'PAID' || inv.status === 'VALIDATED'"
-                          [class.text-emerald-800]="inv.status === 'PAID' || inv.status === 'VALIDATED'"
+                          [class.bg-emerald-100]="
+                            inv.status === 'PAID' || inv.status === 'VALIDATED'
+                          "
+                          [class.text-emerald-800]="
+                            inv.status === 'PAID' || inv.status === 'VALIDATED'
+                          "
                           [class.bg-amber-100]="inv.status === 'DRAFT'"
                           [class.text-amber-800]="inv.status === 'DRAFT'"
                         >
@@ -322,7 +358,8 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
                   } @empty {
                     <tr>
                       <td colspan="6" class="py-8 text-center text-xs text-secondary">
-                        Aucune facture client pour cette société. Créez un devis ou une facture à gauche.
+                        Aucune facture client pour cette société. Créez un devis ou une facture à
+                        gauche.
                       </td>
                     </tr>
                   }
@@ -368,15 +405,14 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
 
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700">Type</label>
-                  <select
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Type</label>
+                  <app-select
+                    [options]="productTypeOptions"
                     [(ngModel)]="newProduct.product_type"
                     name="ptype"
-                    class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
-                  >
-                    <option value="GOODS">Marchandise / Produit</option>
-                    <option value="SERVICE">Prestation de service</option>
-                  </select>
+                    size="sm"
+                    searchPlaceholder="Rechercher..."
+                  />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-700">Prix Unitaire HT</label>
@@ -415,7 +451,9 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
 
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs">
-                <thead class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary">
+                <thead
+                  class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary"
+                >
                   <tr>
                     <th class="pb-2 pr-3">SKU</th>
                     <th class="pb-2 pr-3">Désignation</th>
@@ -431,8 +469,12 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
                       <td class="py-3 pr-3 font-mono font-bold text-slate-900">{{ p.sku }}</td>
                       <td class="py-3 pr-3 font-medium text-slate-800">{{ p.name }}</td>
                       <td class="py-3 pr-3 text-secondary">{{ p.product_type }}</td>
-                      <td class="py-3 pr-3 text-right font-mono font-semibold">{{ p.unit_price_ht }} FCFA</td>
-                      <td class="py-3 pr-3 text-right font-mono font-bold text-primary">{{ p.current_stock ?? '0' }}</td>
+                      <td class="py-3 pr-3 text-right font-mono font-semibold">
+                        {{ p.unit_price_ht }} FCFA
+                      </td>
+                      <td class="py-3 pr-3 text-right font-mono font-bold text-primary">
+                        {{ p.current_stock ?? '0' }}
+                      </td>
                       <td class="py-3 text-right">
                         <div class="inline-flex gap-1">
                           <button
@@ -469,23 +511,43 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
       <!-- TAB 3: SUPPLIER INVOICES OCR / NLP -->
       @if (activeTab() === 'ocr') {
         <div class="space-y-4">
-          <div class="flex flex-col gap-3 rounded-2xl border border-dashed border-primary/40 bg-teal-50/30 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            class="flex flex-col gap-3 rounded-2xl border border-dashed border-primary/40 bg-teal-50/30 p-5 sm:flex-row sm:items-center sm:justify-between"
+          >
             <div>
-              <h2 class="text-sm font-bold text-slate-900">Moteur OCR & NLP d'Ingestion des Factures Fournisseurs</h2>
+              <h2 class="text-sm font-bold text-slate-900">
+                Moteur OCR & NLP d'Ingestion des Factures Fournisseurs
+              </h2>
               <p class="text-xs text-secondary">
-                Téléversez une facture PDF/Image unitaire ou un lot PDF multi-factures. Anti-doublon SHA-256 et pré-imputation SYSCOHADA (journal ACH).
+                Téléversez une facture PDF/Image unitaire ou un lot PDF multi-factures. Anti-doublon
+                SHA-256 et pré-imputation SYSCOHADA (journal ACH).
               </p>
             </div>
             <div class="flex items-center gap-2">
-              <label class="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-primary/90 cursor-pointer">
+              <label
+                class="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-primary/90 cursor-pointer"
+              >
                 <lucide-icon name="cloud-upload" size="16" />
                 <span>Uploader Facture OCR</span>
-                <input type="file" class="hidden" accept=".pdf,image/*" (change)="onOcrFileSelected($event, false)" />
+                <input
+                  type="file"
+                  class="hidden"
+                  accept=".pdf,image/*"
+                  (change)="onOcrFileSelected($event, false)"
+                />
               </label>
-              <label class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 cursor-pointer">
+              <label
+                class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 cursor-pointer"
+              >
                 <lucide-icon name="folder-archive" size="16" />
                 <span>Bulk Upload PDF</span>
-                <input type="file" class="hidden" accept=".pdf" multiple (change)="onOcrFileSelected($event, true)" />
+                <input
+                  type="file"
+                  class="hidden"
+                  accept=".pdf"
+                  multiple
+                  (change)="onOcrFileSelected($event, true)"
+                />
               </label>
             </div>
           </div>
@@ -497,7 +559,9 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
 
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs">
-                <thead class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary">
+                <thead
+                  class="border-b border-slate-200 text-[11px] font-bold uppercase text-secondary"
+                >
                   <tr>
                     <th class="pb-2 pr-3">Fichier / Hash SHA-256</th>
                     <th class="pb-2 pr-3">Fournisseur détecté (OCR)</th>
@@ -512,22 +576,38 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
                   @for (doc of supplierInvoices(); track doc.id) {
                     <tr class="hover:bg-slate-50/80">
                       <td class="py-3 pr-3">
-                        <div class="font-semibold text-slate-900 truncate max-w-44">{{ doc.original_filename }}</div>
-                        <span class="font-mono text-[10px] text-secondary">{{ doc.file_hash.slice(0, 12) }}...</span>
+                        <div class="font-semibold text-slate-900 truncate max-w-44">
+                          {{ doc.original_filename }}
+                        </div>
+                        <span class="font-mono text-[10px] text-secondary"
+                          >{{ doc.file_hash.slice(0, 12) }}...</span
+                        >
                       </td>
                       <td class="py-3 pr-3">
-                        <div class="font-bold text-slate-800">{{ doc.detected_supplier_name || 'Non détecté' }}</div>
-                        <span class="text-[10px] text-secondary">NCC/RCCM : {{ doc.detected_tax_identifier || 'N/A' }}</span>
+                        <div class="font-bold text-slate-800">
+                          {{ doc.detected_supplier_name || 'Non détecté' }}
+                        </div>
+                        <span class="text-[10px] text-secondary"
+                          >NCC/RCCM : {{ doc.detected_tax_identifier || 'N/A' }}</span
+                        >
                       </td>
                       <td class="py-3 pr-3">
-                        <div class="font-mono font-semibold">{{ doc.detected_invoice_number || '—' }}</div>
-                        <span class="text-[10px] text-secondary">{{ doc.detected_invoice_date || '—' }}</span>
+                        <div class="font-mono font-semibold">
+                          {{ doc.detected_invoice_number || '—' }}
+                        </div>
+                        <span class="text-[10px] text-secondary">{{
+                          doc.detected_invoice_date || '—'
+                        }}</span>
                       </td>
                       <td class="py-3 pr-3">
-                        <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-800">
+                        <span
+                          class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-800"
+                        >
                           {{ doc.suggested_account_code || '6011' }}
                         </span>
-                        <div class="text-[10px] text-secondary truncate max-w-40">{{ doc.suggested_account_name }}</div>
+                        <div class="text-[10px] text-secondary truncate max-w-40">
+                          {{ doc.suggested_account_name }}
+                        </div>
                       </td>
                       <td class="py-3 pr-3 text-right font-mono font-bold text-slate-900">
                         {{ doc.total_amount_ttc || '0.00' }} FCFA
@@ -562,14 +642,17 @@ type SalesTab = 'invoices' | 'products' | 'ocr';
                             </button>
                           </div>
                         } @else {
-                          <span class="text-[11px] font-semibold text-emerald-700">Comptabilisée</span>
+                          <span class="text-[11px] font-semibold text-emerald-700"
+                            >Comptabilisée</span
+                          >
                         }
                       </td>
                     </tr>
                   } @empty {
                     <tr>
                       <td colspan="7" class="py-8 text-center text-xs text-secondary">
-                        Aucune facture fournisseur numérisée. Téléversez un PDF ou une image ci-dessus.
+                        Aucune facture fournisseur numérisée. Téléversez un PDF ou une image
+                        ci-dessus.
                       </td>
                     </tr>
                   }
@@ -598,6 +681,25 @@ export class VentesFacturationPage implements OnInit {
   readonly supplierInvoices = signal<readonly InvoiceDocument[]>([]);
   readonly clients = signal<readonly ThirdParty[]>([]);
   readonly agingData = signal<Record<string, unknown> | null>(null);
+
+  readonly docTypeOptions: readonly SelectOption<'INVOICE' | 'QUOTE'>[] = [
+    { value: 'INVOICE', label: 'Facture de vente', badge: 'INVOICE' },
+    { value: 'QUOTE', label: 'Devis / Proforma', badge: 'QUOTE' },
+  ];
+
+  readonly productTypeOptions: readonly SelectOption<'GOODS' | 'SERVICE'>[] = [
+    { value: 'GOODS', label: 'Marchandise / Produit', badge: 'GOODS' },
+    { value: 'SERVICE', label: 'Prestation de service', badge: 'SERVICE' },
+  ];
+
+  readonly clientSelectOptions = computed<readonly SelectOption<string>[]>(() =>
+    this.clients().map((c) => ({
+      value: c.id,
+      label: c.name,
+      badge: c.code,
+      keywords: `${c.code} ${c.name}`,
+    })),
+  );
 
   productSearch = '';
 
@@ -857,7 +959,11 @@ export class VentesFacturationPage implements OnInit {
         next: () => {
           this.reloadAll();
           this.fin.refreshCurrentCompany();
-          this.toast.show('Lot de factures analysé par le moteur OCR/NLP.', 'success', 'check-circle');
+          this.toast.show(
+            'Lot de factures analysé par le moteur OCR/NLP.',
+            'success',
+            'check-circle',
+          );
         },
         error: (err: ApiError) => this.toast.show(err.message, 'error', 'alert-circle'),
       });

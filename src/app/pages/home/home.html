@@ -1,0 +1,431 @@
+<!-- Sticky Public SaaS Navbar -->
+<header class="sticky top-0 z-40 w-full border-b border-navy-line/60 bg-navy/95 backdrop-blur-xl text-white">
+  <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <!-- Brand -->
+    <a routerLink="/" class="flex items-center gap-3">
+      <img
+        src="brand/financa-mark.jpg"
+        alt="Finança"
+        class="h-9 w-9 rounded-lg shadow-sm"
+        width="36"
+        height="36"
+      />
+      <div class="flex flex-col leading-tight">
+        <span class="text-lg font-bold tracking-tight text-white">Finança</span>
+        <span class="text-[10px] font-mono uppercase tracking-widest text-brand-teal font-semibold">
+          OHADA Finance Suite
+        </span>
+      </div>
+    </a>
+
+    <!-- Desktop Nav Links -->
+    <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300" aria-label="Navigation vitrine">
+      <button
+        type="button"
+        (click)="scrollToSection('fonctionnalites')"
+        class="hover:text-white transition-colors cursor-pointer"
+      >
+        Fonctionnalités
+      </button>
+      <button
+        type="button"
+        (click)="scrollToSection('ecosysteme')"
+        class="hover:text-white transition-colors cursor-pointer"
+      >
+        Solutions
+      </button>
+      <button
+        type="button"
+        (click)="scrollToSection('abonnement')"
+        class="hover:text-white transition-colors cursor-pointer"
+      >
+        Tarifs &amp; Packs
+      </button>
+      <button
+        type="button"
+        (click)="scrollToSection('conformite')"
+        class="hover:text-white transition-colors cursor-pointer"
+      >
+        Conformité OHADA
+      </button>
+    </nav>
+
+    <!-- Desktop CTAs -->
+    <div class="hidden md:flex items-center gap-3">
+      <a
+        routerLink="/login"
+        class="rounded-xl px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-navy-raised hover:text-white transition-colors"
+      >
+        Connexion
+      </a>
+      <button
+        type="button"
+        (click)="scrollToSection('abonnement')"
+        class="inline-flex items-center gap-2 rounded-xl bg-brand-teal px-4 py-2 text-sm font-bold text-navy shadow-md shadow-brand-teal/20 hover:bg-success-container transition-colors cursor-pointer"
+      >
+        <span>S'abonner</span>
+        <lucide-icon name="arrow-right" size="15" />
+      </button>
+    </div>
+
+    <!-- Mobile Menu Toggle -->
+    <button
+      type="button"
+      (click)="mobileMenuOpen.update(v => !v)"
+      aria-label="Menu"
+      class="md:hidden rounded-lg p-2 text-slate-300 hover:bg-navy-raised hover:text-white"
+    >
+      <lucide-icon [name]="mobileMenuOpen() ? 'x' : 'menu'" size="22" />
+    </button>
+  </div>
+
+  <!-- Mobile Nav Drawer -->
+  @if (mobileMenuOpen()) {
+    <div class="md:hidden border-t border-navy-line bg-navy px-4 py-4 space-y-2">
+      <button
+        type="button"
+        (click)="scrollToSection('fonctionnalites')"
+        class="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-200 hover:bg-navy-raised"
+      >
+        Fonctionnalités
+      </button>
+      <button
+        type="button"
+        (click)="scrollToSection('ecosysteme')"
+        class="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-200 hover:bg-navy-raised"
+      >
+        Solutions
+      </button>
+      <button
+        type="button"
+        (click)="scrollToSection('abonnement')"
+        class="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-200 hover:bg-navy-raised"
+      >
+        Tarifs &amp; Packs
+      </button>
+      <div class="pt-3 border-t border-navy-line flex flex-col gap-2">
+        <a
+          routerLink="/login"
+          class="w-full rounded-xl border border-navy-line px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-navy-raised"
+        >
+          Connexion
+        </a>
+        <button
+          type="button"
+          (click)="scrollToSection('abonnement')"
+          class="w-full rounded-xl bg-brand-teal px-4 py-2.5 text-center text-sm font-bold text-navy"
+        >
+          Configurer mon abonnement
+        </button>
+      </div>
+    </div>
+  }
+</header>
+
+<!-- HERO SECTION -->
+<section class="relative overflow-hidden bg-navy text-white pt-14 pb-20 lg:pt-20 lg:pb-28">
+  <!-- Ambient radial brand glows -->
+  <div class="pointer-events-none absolute -top-24 left-1/4 h-96 w-96 rounded-full bg-brand-teal/15 blur-3xl"></div>
+  <div class="pointer-events-none absolute -bottom-32 right-10 h-[28rem] w-[28rem] rounded-full bg-brand-blue/15 blur-3xl"></div>
+
+  <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <!-- Left Copy (7 cols) -->
+      <div class="lg:col-span-7">
+        <div class="inline-flex items-center gap-2 rounded-full border border-brand-teal/30 bg-brand-teal/10 px-3.5 py-1.5 text-xs font-mono font-bold text-brand-teal mb-6">
+          <span class="h-2 w-2 rounded-full bg-brand-teal animate-pulse"></span>
+          <span>SYSCOHADA RÉVISÉ &bull; UEMOA</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] text-white">
+          La suite comptable, fiscale et bancaire conçue pour l'<span class="text-brand-gradient">espace OHADA</span>.
+        </h1>
+
+        <p class="mt-5 text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
+          Pilotez votre comptabilité SYSCOHADA, vos déclarations fiscales (TCE, TEE, RME, RSI, RNI), la paie ITS/CNPS, le rapprochement Wave/Orange Money &amp; Banques et votre Liasse Fiscale certifiée — sur une seule plateforme cloud.
+        </p>
+
+        <!-- Primary CTAs -->
+        <div class="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+          <button
+            type="button"
+            (click)="scrollToSection('abonnement')"
+            class="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-teal px-6 py-3.5 text-sm sm:text-base font-bold text-navy shadow-lg shadow-brand-teal/25 hover:bg-success-container transition-all cursor-pointer"
+          >
+            <span>Choisir mon Pack &amp; S'abonner</span>
+            <lucide-icon name="arrow-right" size="18" />
+          </button>
+
+          <a
+            routerLink="/dashboard"
+            class="inline-flex items-center justify-center gap-2 rounded-xl border border-navy-line bg-navy-raised/80 px-6 py-3.5 text-sm sm:text-base font-semibold text-white hover:bg-navy-line transition-colors"
+          >
+            <lucide-icon name="line-chart" size="18" class="text-brand-blue" />
+            <span>Explorer la démo</span>
+          </a>
+        </div>
+
+        <!-- Trust KPIs -->
+        <div class="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-4 border-t border-navy-line pt-7">
+          <div>
+            <p class="tabular text-xl sm:text-2xl font-extrabold text-white">8 Packs</p>
+            <p class="text-xs text-navy-muted mt-0.5">TPE, PME, Holding, CGA &amp; OECCI</p>
+          </div>
+          <div>
+            <p class="tabular text-xl sm:text-2xl font-extrabold text-brand-teal">15 Modules</p>
+            <p class="text-xs text-navy-muted mt-0.5">Activables à la carte</p>
+          </div>
+          <div>
+            <p class="tabular text-xl sm:text-2xl font-extrabold text-white">4 Pays</p>
+            <p class="text-xs text-navy-muted mt-0.5">CI, Burkina, Sénégal &amp; Bénin</p>
+          </div>
+          <div>
+            <p class="tabular text-xl sm:text-2xl font-extrabold text-brand-blue">100%</p>
+            <p class="text-xs text-navy-muted mt-0.5">Piste d'audit AUDCIF</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Live Fintech Preview Card (5 cols) -->
+      <div class="lg:col-span-5">
+        <div class="rounded-2xl border border-navy-line bg-navy-raised/90 p-5 sm:p-6 shadow-2xl backdrop-blur-md">
+          <div class="flex items-center justify-between border-b border-navy-line pb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/20 text-brand-teal">
+                <lucide-icon name="landmark" size="18" />
+              </div>
+              <div>
+                <p class="text-xs font-bold text-white">Tableau de bord SYSCOHADA</p>
+                <p class="text-[11px] font-mono text-navy-muted">Exercice 2026 &bull; Côte d'Ivoire (RSI)</p>
+              </div>
+            </div>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-teal/15 px-2.5 py-1 text-[10px] font-mono font-bold text-brand-teal">
+              <span class="h-1.5 w-1.5 rounded-full bg-brand-teal"></span>
+              DGI READY
+            </span>
+          </div>
+
+          <!-- Mock KPI Grid -->
+          <div class="mt-4 grid grid-cols-2 gap-3">
+            <div class="rounded-xl bg-navy/80 border border-navy-line p-3.5">
+              <p class="text-[10px] font-mono uppercase tracking-wider text-navy-muted">Trésorerie nette</p>
+              <p class="mt-1 tabular text-lg font-extrabold text-white">48 650 000 F</p>
+              <p class="mt-1 text-[11px] text-brand-teal font-medium">Banque + Wave + OM</p>
+            </div>
+            <div class="rounded-xl bg-navy/80 border border-navy-line p-3.5">
+              <p class="text-[10px] font-mono uppercase tracking-wider text-navy-muted">Score Bancaire BCEAO</p>
+              <p class="mt-1 tabular text-lg font-extrabold text-brand-teal">A+ (88/100)</p>
+              <p class="mt-1 text-[11px] text-slate-300 font-medium">Dossier éligible crédit</p>
+            </div>
+          </div>
+
+          <!-- Checklist items -->
+          <div class="mt-4 space-y-2.5">
+            <div class="flex items-center justify-between rounded-xl bg-navy/60 px-3.5 py-2.5 text-xs">
+              <div class="flex items-center gap-2.5">
+                <lucide-icon name="check-circle-2" size="16" class="text-brand-teal shrink-0" />
+                <span class="text-slate-200 font-medium">Liquidation TVA (443x / 445x)</span>
+              </div>
+              <span class="font-mono text-[11px] text-brand-teal font-semibold">Prête</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-navy/60 px-3.5 py-2.5 text-xs">
+              <div class="flex items-center gap-2.5">
+                <lucide-icon name="check-circle-2" size="16" class="text-brand-teal shrink-0" />
+                <span class="text-slate-200 font-medium">Paie ITS 2026 &amp; CNPS déclarée</span>
+              </div>
+              <span class="font-mono text-[11px] text-brand-blue font-semibold">Validé</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-navy/60 px-3.5 py-2.5 text-xs">
+              <div class="flex items-center gap-2.5">
+                <lucide-icon name="sparkles" size="16" class="text-brand-blue shrink-0" />
+                <span class="text-slate-200 font-medium">Scans OCR IA factures fournisseurs</span>
+              </div>
+              <span class="font-mono text-[11px] text-slate-300 font-semibold">142 / 200</span>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-navy-line flex items-center justify-between text-xs">
+            <span class="text-navy-muted">Export Liasse Fiscale DGI</span>
+            <span class="inline-flex items-center gap-1 font-bold text-brand-teal">
+              <span>Excel &amp; PDF Certifié</span>
+              <lucide-icon name="badge-check" size="15" />
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FONCTIONNALITÉS CLÉS -->
+<section id="fonctionnalites" class="py-16 lg:py-24 bg-background scroll-mt-16">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="max-w-3xl">
+      <span class="text-xs font-bold uppercase tracking-widest text-primary">
+        PLATEFORME TOUT-EN-UN
+      </span>
+      <h2 class="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight text-on-surface">
+        De la facture quotidienne jusqu'à la Liasse Fiscale certifiée.
+      </h2>
+      <p class="mt-3 text-sm sm:text-base text-secondary leading-relaxed">
+        Finança unifie comptabilité, facturation normalisée, trésorerie Mobile Money, paie ivoirienne et gouvernance multi-sociétés dans un environnement conforme aux exigences SYSCOHADA &amp; BCEAO.
+      </p>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      @for (pillar of pillars; track pillar.title) {
+        <article class="group rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm hover:shadow-md hover:border-primary/30 transition-all">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-surface-container-low text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+              <lucide-icon [name]="pillar.icon" size="21" />
+            </div>
+            <span class="rounded-md bg-slate-100 px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-secondary">
+              {{ pillar.badge }}
+            </span>
+          </div>
+
+          <h3 class="text-base font-bold text-on-surface">
+            {{ pillar.title }}
+          </h3>
+          <p class="mt-2 text-xs sm:text-sm text-secondary leading-relaxed">
+            {{ pillar.description }}
+          </p>
+
+          <ul class="mt-4 pt-4 border-t border-slate-100 space-y-1.5">
+            @for (hl of pillar.highlights; track hl) {
+              <li class="flex items-center gap-2 text-xs font-semibold text-on-surface">
+                <lucide-icon name="check" size="14" class="text-success shrink-0" />
+                <span>{{ hl }}</span>
+              </li>
+            }
+          </ul>
+        </article>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- ÉCOSYSTÈME / POUR QUI -->
+<section id="ecosysteme" class="py-16 bg-white border-y border-slate-200/80 scroll-mt-16">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
+      <div class="max-w-2xl">
+        <span class="text-xs font-bold uppercase tracking-widest text-primary">
+          ADAPTÉ À CHAQUE STRUCTURE
+        </span>
+        <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">
+          Un portail pensé pour les PME, Holdings, CGA et Cabinets OECCI.
+        </h2>
+      </div>
+      <p class="text-xs sm:text-sm text-secondary">
+        Cliquez sur votre profil pour pré-configurer votre parcours d'abonnement.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      @for (aud of audiences; track aud.orgType) {
+        <button
+          type="button"
+          (click)="selectAudienceAndScroll(aud.orgType)"
+          class="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-background/60 p-5 text-left hover:border-primary hover:bg-white hover:shadow-md transition-all cursor-pointer"
+        >
+          <div>
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary mb-4">
+              <lucide-icon [name]="aud.icon" size="20" />
+            </div>
+            <h3 class="text-sm font-bold text-on-surface">
+              {{ aud.title }}
+            </h3>
+            <p class="mt-1.5 text-xs text-secondary leading-relaxed">
+              {{ aud.subtitle }}
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between">
+            <span class="text-xs font-bold text-success">{{ aud.stat }}</span>
+            <span class="inline-flex items-center gap-1 text-xs font-bold text-primary group-hover:translate-x-0.5 transition-transform">
+              <span>Voir les packs</span>
+              <lucide-icon name="arrow-right" size="13" />
+            </span>
+          </div>
+        </button>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- PARCOURS D'ABONNEMENT & TARIFS (4 ÉTAPES) -->
+<section id="abonnement" class="py-16 lg:py-24 bg-background scroll-mt-16">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="text-center max-w-3xl mx-auto mb-12">
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-primary">
+        <lucide-icon name="sparkles" size="14" />
+        <span>Tarifs transparents &amp; Souscription en 1 clic</span>
+      </span>
+      <h2 class="mt-3 text-2xl sm:text-4xl font-extrabold tracking-tight text-on-surface">
+        Configurez votre abonnement Finança en 4 étapes
+      </h2>
+      <p class="mt-3 text-sm sm:text-base text-secondary">
+        Sélectionnez votre type d'organisation, comparez nos 8 Packs FCFA HT, ajoutez vos modules à la carte et activez immédiatement votre dossier SYSCOHADA.
+      </p>
+    </div>
+
+    <app-subscription-wizard />
+  </div>
+</section>
+
+<!-- CONFORMITÉ & SÉCURITÉ BANNER -->
+<section id="conformite" class="py-14 bg-navy text-white scroll-mt-16">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <div class="lg:col-span-8">
+        <span class="text-xs font-mono font-bold uppercase tracking-widest text-brand-teal">
+          SÉCURITÉ &amp; CONFORMITÉ
+        </span>
+        <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight">
+          Conforme AUDCIF, DGI Côte d'Ivoire 2026 et standards bancaires UEMOA.
+        </h2>
+        <p class="mt-2.5 text-sm text-slate-300 leading-relaxed max-w-2xl">
+          Chiffrement TLS 1.3, jetons JWT HS256, séparation stricte multi-tenant, piste d'audit inaltérable et accès dédié pour vos Experts-Comptables, CGA et Commissaires aux Comptes.
+        </p>
+      </div>
+      <div class="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3">
+        <button
+          type="button"
+          (click)="scrollToSection('abonnement')"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-teal px-5 py-3 text-sm font-bold text-navy hover:bg-success-container transition-colors cursor-pointer"
+        >
+          <span>Démarrer mon abonnement</span>
+          <lucide-icon name="arrow-right" size="16" />
+        </button>
+        <a
+          routerLink="/login"
+          class="inline-flex items-center justify-center gap-2 rounded-xl border border-navy-line bg-navy-raised px-5 py-3 text-sm font-semibold text-white hover:bg-navy-line transition-colors"
+        >
+          <lucide-icon name="lock" size="16" class="text-brand-teal" />
+          <span>Connexion</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-navy border-t border-navy-line py-8 text-slate-400">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+    <div class="flex items-center gap-2.5">
+      <img src="brand/financa-mark.jpg" alt="Finança" class="h-7 w-7 rounded-md" width="28" height="28" />
+      <span class="font-bold text-white">Finança</span>
+      <span>&bull; Suite Comptable, Fiscale &amp; Financière OHADA</span>
+    </div>
+    <div class="flex items-center gap-5">
+      <button type="button" (click)="scrollToSection('fonctionnalites')" class="hover:text-white cursor-pointer">
+        Fonctionnalités
+      </button>
+      <button type="button" (click)="scrollToSection('abonnement')" class="hover:text-white cursor-pointer">
+        Tarifs
+      </button>
+      <a routerLink="/login" class="hover:text-white">Connexion</a>
+      <a routerLink="/dashboard" class="hover:text-white">Tableau de bord</a>
+    </div>
+  </div>
+</footer>

@@ -39,7 +39,18 @@ export class App {
 
   protected readonly mobileNavOpen = signal(false);
   readonly sidebarCollapsed = signal(false);
-  readonly isLogin = signal(false);
+  readonly isStandaloneLayout = signal(true);
+
+  private static isPublicUrl(url: string): boolean {
+    const clean = url.split('?')[0].split('#')[0];
+    return (
+      clean === '' ||
+      clean === '/' ||
+      clean.startsWith('/accueil') ||
+      clean.startsWith('/abonnement') ||
+      clean.startsWith('/login')
+    );
+  }
 
   // Dropdown states
   readonly notificationDropdownOpen = signal(false);
@@ -50,9 +61,7 @@ export class App {
     () => this.tokenService.currentUser()?.full_name || 'Dr. Gilles Yao',
   );
   readonly userRoleLabel = computed(
-    () =>
-      this.tokenService.currentUser()?.primary_role_label ||
-      'Directeur des Risques · Senior',
+    () => this.tokenService.currentUser()?.primary_role_label || 'Directeur des Risques · Senior',
   );
   readonly userEmail = computed(
     () => this.tokenService.currentUser()?.email || 'dg@di-techsarl.ci',
@@ -69,19 +78,21 @@ export class App {
   protected readonly nav: NavItem[] = [
     { path: '/dashboard', label: 'Tableau de bord', icon: 'line-chart' },
     { path: '/tenue-comptable', label: 'Tenue comptable', icon: 'book-open' },
-    { path: '/ventes-facturation', label: 'Ventes, Stocks & OCR', icon: 'receipt' },
-    { path: '/tiers-plan-comptable', label: 'Tiers, Plan & TVA', icon: 'table' },
-    { path: '/tresorerie-fiscalite', label: 'Trésorerie & Simulateurs', icon: 'calculator' },
-    { path: '/etats-financiers', label: 'États & Bilan (OHADA)', icon: 'landmark' },
+    { path: '/etats-financiers', label: 'États financiers', icon: 'landmark' },
+    { path: '/ventes-facturation', label: 'Ventes & récouvrements', icon: 'receipt' },
+    { path: '/tiers-plan-comptable', label: 'Tiers & Lettrage', icon: 'table' },
+    { path: '/tresorerie-fiscalite', label: 'Trésorerie & Rapprochement', icon: 'calculator' },
     { path: '/liasse-fiscale', label: 'Liasse Fiscale & DGI', icon: 'file-text' },
     { path: '/analyse-risques', label: 'Analyse des risques', icon: 'shield-check' },
-    { path: '/dossier-banques', label: 'Dossier & Banques', icon: 'wallet' },
-    { path: '/comite-credit', label: 'Comité de Crédit', icon: 'vote' },
-    { path: '/analyses-previsionnel', label: 'Analyses & Prévisionnel', icon: 'sparkles' },
-    { path: '/imports', label: 'Imports & Intégrations', icon: 'arrow-left-right' },
+    // { path: '/dossier-banques', label: 'Dossier & Banques', icon: 'wallet' },
+    // { path: '/comite-credit', label: 'Comité de Crédit', icon: 'vote' },
+    // { path: '/analyses-previsionnel', label: 'Analyses & Prévisionnel', icon: 'sparkles' },
+    // { path: '/imports', label: 'Imports & Intégrations', icon: 'arrow-left-right' },
+    { path: '/gouvernance', label: 'Entités & Gouvernance', icon: 'building-2' },
   ];
 
   constructor() {
+    this.isStandaloneLayout.set(App.isPublicUrl(this.router.url));
     this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe((e) => {
@@ -89,9 +100,7 @@ export class App {
         this.notificationDropdownOpen.set(false);
         this.userMenuOpen.set(false);
         this.companyPickerOpen.set(false);
-        this.isLogin.set(
-          e.urlAfterRedirects.startsWith('/login') || e.url.startsWith('/login'),
-        );
+        this.isStandaloneLayout.set(App.isPublicUrl(e.urlAfterRedirects) || App.isPublicUrl(e.url));
       });
   }
 
@@ -109,7 +118,11 @@ export class App {
     this.fin.selectCompany(companyId);
     const c = this.fin.companies().find((x) => x.id === companyId);
     if (c) {
-      this.toast.show(`Dossier actif basculé sur « ${c.name} » (${c.tax_regime}).`, 'success', 'building');
+      this.toast.show(
+        `Dossier actif basculé sur « ${c.name} » (${c.tax_regime}).`,
+        'success',
+        'building',
+      );
     }
   }
 

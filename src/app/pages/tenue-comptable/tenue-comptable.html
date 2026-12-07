@@ -4,7 +4,7 @@
     <div class="flex items-center gap-1.5 text-label text-secondary">
       <span class="hover:text-primary transition-colors cursor-pointer">Comptabilité Générale</span>
       <lucide-icon name="chevron-right" size="14" />
-      <span class="font-semibold text-on-surface">Journaux & Rapprochement</span>
+      <span class="font-semibold text-on-surface">Grand Livre &amp; Journaux</span>
       <lucide-icon name="chevron-right" size="14" />
       <span class="font-bold text-primary">{{ fin.entity.name }} ({{ fin.entity.framework }})</span>
     </div>
@@ -18,11 +18,11 @@
             {{ fin.entity.framework }}
           </span>
           <span class="rounded-full bg-surface-container px-2 py-0.5 text-badge font-semibold uppercase text-secondary">
-            Exercice Ouvert ({{ fin.entity.openPeriodLabel }})
+            {{ totalCount() | fcfa }} écritures
           </span>
           <span class="inline-flex items-center gap-1 rounded-full bg-success-fixed px-2 py-0.5 text-badge font-bold uppercase text-on-success-fixed shadow-sm">
             <lucide-icon name="badge-check" size="14" />
-            98.4% Accordé
+            {{ balancedRateOnPage() | num: 1 }}% Équilibré
           </span>
         </div>
         <p class="mt-1 text-body-sm text-secondary">
@@ -40,462 +40,460 @@
           <span>Lettrage Auto IA</span>
         </button>
 
-        <button
-          type="button"
+        <a
+          routerLink="/tenue-comptable/nouvelle-ecriture"
           class="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-body-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-container"
-          (click)="openEntryModal()"
         >
           <lucide-icon name="plus" size="16" />
           <span>Nouvelle écriture</span>
-        </button>
+        </a>
       </div>
     </div>
 
-    <!-- Barre d'onglets rapides par Journal SYSCOHADA -->
+    <!-- Barre d'onglets rapides par Journal SYSCOHADA (API /api/tenants/journals/) -->
     <div class="flex items-center justify-between gap-3 pt-2 overflow-x-auto">
       <div class="flex items-center gap-1 rounded-xl bg-surface-container-low p-1">
         <button
           type="button"
-          class="rounded-lg px-3 py-1.5 text-body-sm transition-all"
-          [class]="selectedJournal() === 'ALL' ? 'bg-surface-container-lowest text-primary font-bold shadow-sm' : 'text-secondary font-medium hover:text-on-surface'"
-          (click)="selectedJournal.set('ALL')"
+          class="rounded-lg px-3 py-1.5 text-body-sm transition-all whitespace-nowrap cursor-pointer"
+          [class]="selectedJournalId() === 'ALL' ? 'bg-surface-container-lowest text-primary font-bold shadow-sm' : 'text-secondary font-medium hover:text-on-surface'"
+          (click)="selectJournalTab('ALL')"
         >
-          Tous les Journaux <span class="ml-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-label font-bold text-primary">{{ fin.journal().length }}</span>
+          Tous les Journaux
+          <span class="ml-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-label font-bold text-primary">
+            {{ totalCount() }}
+          </span>
         </button>
-        <button
-          type="button"
-          class="rounded-lg px-3 py-1.5 text-body-sm transition-all"
-          [class]="selectedJournal() === 'BQ' ? 'bg-surface-container-lowest text-primary font-bold shadow-sm' : 'text-secondary font-medium hover:text-on-surface'"
-          (click)="selectedJournal.set('BQ')"
-        >
-          Banque (BQ) <span class="tabular ml-1 text-label text-secondary">{{ fin.bookkeeping.entriesByJournal.BQ }}</span>
-        </button>
-        <button
-          type="button"
-          class="rounded-lg px-3 py-1.5 text-body-sm transition-all"
-          [class]="selectedJournal() === 'VT' ? 'bg-surface-container-lowest text-primary font-bold shadow-sm' : 'text-secondary font-medium hover:text-on-surface'"
-          (click)="selectedJournal.set('VT')"
-        >
-          Ventes (VT) <span class="tabular ml-1 text-label text-secondary">{{ fin.bookkeeping.entriesByJournal.VT }}</span>
-        </button>
-        <button
-          type="button"
-          class="rounded-lg px-3 py-1.5 text-body-sm transition-all"
-          [class]="selectedJournal() === 'AC' ? 'bg-surface-container-lowest text-primary font-bold shadow-sm' : 'text-secondary font-medium hover:text-on-surface'"
-          (click)="selectedJournal.set('AC')"
-        >
-          Achats (AC) <span class="tabular ml-1 text-label text-secondary">{{ fin.bookkeeping.entriesByJournal.AC }}</span>
-        </button>
-        <button
-          type="button"
-          class="rounded-lg px-3 py-1.5 text-body-sm transition-all"
-          [class]="selectedJournal() === 'CA' ? 'bg-surface-container-lowest text-primary font-bold shadow-sm' : 'text-secondary font-medium hover:text-on-surface'"
-          (click)="selectedJournal.set('CA')"
-        >
-          Caisse (CA) <span class="tabular ml-1 text-label text-secondary">{{ fin.bookkeeping.entriesByJournal.CA }}</span>
-        </button>
-        <button
-          type="button"
-          class="rounded-lg px-3 py-1.5 text-body-sm transition-all"
-          [class]="selectedJournal() === 'OD' ? 'bg-surface-container-lowest text-primary font-bold shadow-sm' : 'text-secondary font-medium hover:text-on-surface'"
-          (click)="selectedJournal.set('OD')"
-        >
-          Opér. Diverses (OD) <span class="tabular ml-1 text-label text-secondary">{{ fin.bookkeeping.entriesByJournal.OD }}</span>
-        </button>
+
+        @for (j of journalTabs(); track j.id) {
+          <button
+            type="button"
+            class="rounded-lg px-3 py-1.5 text-body-sm transition-all whitespace-nowrap cursor-pointer"
+            [class]="selectedJournalId() === j.id ? 'bg-surface-container-lowest text-primary font-bold shadow-sm' : 'text-secondary font-medium hover:text-on-surface'"
+            (click)="selectJournalTab(j.id)"
+          >
+            {{ j.name }}
+            <span class="tabular ml-1 text-label font-mono text-secondary">({{ j.code }})</span>
+          </button>
+        }
       </div>
 
-      <div class="hidden sm:flex items-center gap-1.5 text-label text-secondary">
-        <lucide-icon name="refresh-cw" size="14" class="text-primary" />
-        <span>Dernière synchro bancaire : <strong class="text-on-surface">{{ fin.bookkeeping.lastBankSync }}</strong></span>
-      </div>
+      <button
+        type="button"
+        (click)="loadEntries(currentPage())"
+        [disabled]="loadingEntries()"
+        class="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-label font-semibold text-secondary hover:bg-surface-container hover:text-on-surface transition-colors cursor-pointer shrink-0"
+      >
+        <lucide-icon name="refresh-cw" size="14" class="text-primary" [class.animate-spin]="loadingEntries()" />
+        <span>Actualiser</span>
+      </button>
     </div>
   </div>
 
-  <!-- Bandeau KPI & Notation Risque Crédit -->
+  <!-- Bandeau KPI Grand Livre -->
   <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-    <!-- KPI 1 : Solde Bancaire Réconcilié -->
-    <div class="card flex flex-col justify-between p-5 relative overflow-hidden group hover:shadow-md transition-shadow">
+    <div class="card flex flex-col justify-between p-5 hover:shadow-md transition-shadow">
       <div class="flex items-start justify-between">
         <div>
-          <span class="text-badge font-bold uppercase tracking-wider text-secondary">Solde Bancaire Rapproché</span>
-          <div class="flex items-baseline gap-1 mt-1">
-            <span class="tabular text-headline-md font-bold tracking-tight text-on-surface">{{ fin.reconciledBankTotal | fcfa }}</span>
-            <span class="tabular text-label font-semibold text-secondary">FCFA</span>
-          </div>
-        </div>
-        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <lucide-icon name="landmark" size="20" />
-        </div>
-      </div>
-      <div class="mt-4 pt-1 flex items-center justify-between text-secondary">
-        <span class="text-body-sm flex items-center gap-1 text-success font-semibold">
-          <lucide-icon name="check-circle-2" size="14" />
-          Écart non rapproché : 0 FCFA
-        </span>
-        <span class="tabular rounded bg-surface-container px-1.5 py-0.5 text-label font-bold text-on-surface">100% Net</span>
-      </div>
-      <div class="w-full bg-surface-container h-1 rounded-full mt-2 overflow-hidden">
-        <div class="bg-primary h-full rounded-full" style="width: 100%"></div>
-      </div>
-    </div>
-
-    <!-- KPI 2 : Écritures Traitées -->
-    <div class="card flex flex-col justify-between p-5 relative overflow-hidden group hover:shadow-md transition-shadow">
-      <div class="flex items-start justify-between">
-        <div>
-          <span class="text-badge font-bold uppercase tracking-wider text-secondary">Écritures du Mois ({{ fin.entity.openPeriodShort }})</span>
-          <div class="flex items-baseline gap-1 mt-1">
-            <span class="tabular text-headline-md font-bold tracking-tight text-on-surface">{{ fin.monthEntries() | fcfa }}</span>
+          <span class="text-badge font-bold uppercase tracking-wider text-secondary">Total Pièces Grand Livre</span>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <span class="tabular text-headline-md font-bold tracking-tight text-on-surface">{{ totalCount() | fcfa }}</span>
             <span class="text-badge font-semibold uppercase text-primary font-mono">{{ fin.entity.framework }}</span>
           </div>
         </div>
-        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-container text-secondary">
+        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
           <lucide-icon name="receipt" size="20" />
         </div>
       </div>
-      <div class="mt-4 pt-1 flex items-center justify-between">
-        <span class="text-body-sm text-secondary">Pièces justificatives rattachées</span>
-        <span class="tabular text-label font-bold text-primary">{{ fin.bookkeeping.attachmentRate | num: 1 }}%</span>
-      </div>
-      <div class="w-full bg-surface-container h-1 rounded-full mt-2 overflow-hidden">
-        <div class="bg-primary h-full rounded-full" [style.width.%]="fin.bookkeeping.attachmentRate"></div>
+      <div class="mt-4 pt-1 flex items-center justify-between text-xs">
+        <span class="text-secondary">Affichées sur cette page</span>
+        <span class="tabular font-bold text-primary">{{ entries().length }} pièces ({{ flatRows().length }} lignes)</span>
       </div>
     </div>
 
-    <!-- KPI 3 : Lettrage Automatique IA -->
-    <div class="card flex flex-col justify-between p-5 relative overflow-hidden group hover:shadow-md transition-shadow">
+    <div class="card flex flex-col justify-between p-5 hover:shadow-md transition-shadow">
       <div class="flex items-start justify-between">
         <div>
-          <span class="text-badge font-bold uppercase tracking-wider text-secondary">Taux Lettrage Auto (IA)</span>
-          <div class="flex items-baseline gap-1 mt-1">
-            <span class="tabular text-headline-md font-bold tracking-tight text-primary">{{ fin.autoMatchRate() | num: 1 }}%</span>
-            <span class="text-label text-secondary font-medium">Reconnaissance</span>
+          <span class="text-badge font-bold uppercase tracking-wider text-secondary">Écritures Verrouillées (AUDCIF)</span>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <span class="tabular text-headline-md font-bold tracking-tight text-primary">{{ lockedCountOnPage() }} / {{ entries().length }}</span>
+            <span class="text-label text-secondary font-medium">sur la page</span>
           </div>
         </div>
         <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-success-fixed text-on-success-fixed">
-          <lucide-icon name="brain" size="20" />
+          <lucide-icon name="lock" size="18" />
         </div>
       </div>
-      <div class="mt-4 pt-1 flex items-center justify-between">
-        <span class="text-body-sm text-secondary">Règles prédictives SYSCOHADA</span>
-        <span class="tabular text-label font-bold text-on-surface font-mono">{{ fin.bookkeeping.autoMatched }} / {{ fin.monthEntries() }}</span>
-      </div>
-      <div class="w-full bg-surface-container h-1 rounded-full mt-2 overflow-hidden">
-        <div class="bg-primary h-full rounded-full" [style.width.%]="fin.autoMatchRate()"></div>
+      <div class="mt-4 pt-1 flex items-center justify-between text-xs">
+        <span class="text-secondary">Intégrité piste d'audit</span>
+        <span class="tabular font-bold text-success">Conforme OHADA</span>
       </div>
     </div>
 
-    <!-- KPI 4 : Impact Score Crédit -->
-    <div class="card flex flex-col justify-between p-5 relative overflow-hidden group hover:shadow-md transition-shadow bg-gradient-to-br from-surface-container-lowest to-surface-container-low">
+    <div class="card flex flex-col justify-between p-5 hover:shadow-md transition-shadow">
       <div class="flex items-start justify-between">
         <div>
-          <span class="text-badge font-bold uppercase tracking-wider text-primary flex items-center gap-1">
-            <lucide-icon name="trending-up" size="14" class="text-primary" />
-            Impact Score Crédit
-          </span>
+          <span class="text-badge font-bold uppercase tracking-wider text-secondary">Total Débit (Extrait)</span>
           <div class="flex items-baseline gap-1 mt-1">
-            <span class="tabular text-headline-md font-extrabold tracking-tight text-primary">+{{ fin.bookkeeping.scoreImpact }} pts</span>
-            <span class="text-label text-secondary">sur Note {{ fin.grade }}</span>
+            <span class="tabular text-headline-md font-bold tracking-tight text-on-surface">{{ pageTotals().debit | fcfa }}</span>
+            <span class="text-label font-semibold text-secondary">FCFA</span>
           </div>
         </div>
-        <div class="bg-brand-gradient flex h-9 w-9 items-center justify-center rounded-lg text-white shadow-sm">
-          <lucide-icon name="gauge" size="20" />
+        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-container text-secondary">
+          <lucide-icon name="arrow-up-right" size="18" />
         </div>
       </div>
-      <div class="mt-4 pt-1 flex items-center justify-between">
-        <span class="text-body-sm text-secondary truncate">Transparence & Écritures &lt; 24h</span>
-        <span class="rounded bg-success-fixed px-1.5 py-0.5 text-badge font-bold uppercase text-on-success-fixed">Audit Prêt</span>
+      <div class="mt-4 pt-1 flex items-center justify-between text-xs">
+        <span class="text-secondary">Emplois comptabilisés</span>
+        <span class="tabular font-bold text-on-surface">Page {{ currentPage() }}</span>
       </div>
-      <div class="w-full bg-surface-container h-1 rounded-full mt-2 overflow-hidden">
-        <div class="bg-brand-gradient h-full rounded-full" style="width: 88%"></div>
+    </div>
+
+    <div class="card flex flex-col justify-between p-5 hover:shadow-md transition-shadow">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-badge font-bold uppercase tracking-wider text-secondary">Total Crédit (Extrait)</span>
+          <div class="flex items-baseline gap-1 mt-1">
+            <span class="tabular text-headline-md font-bold tracking-tight text-on-surface">{{ pageTotals().credit | fcfa }}</span>
+            <span class="text-label font-semibold text-secondary">FCFA</span>
+          </div>
+        </div>
+        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-container text-secondary">
+          <lucide-icon name="scale" size="18" />
+        </div>
+      </div>
+      <div class="mt-4 pt-1 flex items-center justify-between text-xs">
+        <span class="text-secondary">Écart D/C extrait</span>
+        <span
+          class="tabular font-bold"
+          [class.text-success]="pageTotals().isBalanced"
+          [class.text-error]="!pageTotals().isBalanced"
+        >
+          {{ pageTotals().diff | fcfa }} FCFA
+        </span>
       </div>
     </div>
   </div>
 
-  <!-- Contenu Principal : Grille Asymétrique 60% Journal / 40% Rapprochement -->
-  <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-    <!-- Colonne GAUCHE (7 cols) : Journal Général des Écritures -->
-    <section class="lg:col-span-7 flex flex-col gap-3">
-      <div class="card flex flex-col gap-3 p-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-headline-sm font-bold flex items-center gap-1.5 text-on-surface">
-              <lucide-icon name="book-open" size="20" class="text-primary" />
-              Journal Général des Écritures
-            </h2>
-            <span class="text-body-sm text-secondary">Flux comptabilisés sous le plan de comptes SYSCOHADA Révisé</span>
-          </div>
+  <!-- Journal Général des Écritures (API /api/ledger/entries/) -->
+  <section class="flex flex-col gap-3">
+    <div class="card flex flex-col gap-4 p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-headline-sm font-bold flex items-center gap-1.5 text-on-surface">
+            <lucide-icon name="book-open" size="20" class="text-primary" />
+            Grand Livre
+          </h2>
+        </div>
+        <div class="flex items-center gap-2">
           <button
             type="button"
-            class="flex items-center gap-1 rounded-lg bg-surface-container px-3 py-1.5 text-body-sm font-semibold text-on-surface hover:bg-surface-container-high transition-colors"
+            class="flex items-center gap-1 rounded-lg bg-surface-container px-3 py-1.5 text-body-sm font-semibold text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
             (click)="exportJournalFEC()"
           >
             <lucide-icon name="download" size="14" />
             <span>Grand Livre (Excel/FEC)</span>
           </button>
         </div>
+      </div>
 
-        <!-- Filtres Avancés -->
-        <div class="grid grid-cols-1 gap-2 bg-surface-container-low p-2.5 rounded-xl sm:grid-cols-3">
-          <div class="relative flex items-center">
-            <lucide-icon name="search" size="14" class="pointer-events-none absolute left-2.5 text-secondary" />
-            <input
-              type="text"
-              class="w-full h-8 pl-8 pr-2 bg-surface-container-lowest rounded-lg text-body-sm text-on-surface placeholder:text-secondary focus:outline-none focus:ring-1 focus:ring-primary shadow-sm"
-              placeholder="Filtrer compte (411, 521, 601)..."
-              [value]="searchQuery()"
-              (input)="searchQuery.set($any($event.target).value)"
-            />
-          </div>
-          <div class="relative flex items-center">
-            <select
-              class="w-full h-8 px-2 bg-surface-container-lowest rounded-lg text-body-sm text-on-surface focus:outline-none focus:ring-1 focus:ring-primary shadow-sm"
-              [value]="selectedPeriod()"
-              (change)="selectedPeriod.set($any($event.target).value)"
+      <!-- Filtres Avancés (Recherche + Exercice Fiscal + Verrouillage + Équilibre + Tri) -->
+      <div class="grid grid-cols-1 gap-2.5 bg-surface-container-low p-3 rounded-xl sm:grid-cols-2 lg:grid-cols-5">
+        <div class="relative flex items-center">
+          <lucide-icon name="search" size="14" class="pointer-events-none absolute left-2.5 text-secondary" />
+          <input
+            type="text"
+            class="w-full h-8.5 pl-8 pr-7 bg-surface-container-lowest rounded-lg text-xs text-on-surface placeholder:text-secondary focus:outline-none focus:ring-2 focus:ring-primary/20 shadow-sm"
+            placeholder="Rechercher N° pièce, libellé, réf..."
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchInput($event)"
+          />
+          @if (searchQuery()) {
+            <button
+              type="button"
+              (click)="onSearchInput('')"
+              class="absolute right-2 text-secondary hover:text-on-surface cursor-pointer"
+              aria-label="Effacer la recherche"
             >
-              <option value="M10">Période : {{ fin.entity.openPeriodLabel }} {{ fin.entity.openYear }}</option>
-              <option value="M09">Septembre {{ fin.entity.openYear }}</option>
-              <option value="Y2025">Exercice Clôturé {{ fin.entity.closedYear }}</option>
-            </select>
-          </div>
-          <div class="relative flex items-center">
-            <select
-              class="w-full h-8 px-2 bg-surface-container-lowest rounded-lg text-body-sm text-on-surface focus:outline-none focus:ring-1 focus:ring-primary shadow-sm"
-              [value]="selectedStatus()"
-              (change)="selectedStatus.set($any($event.target).value)"
-            >
-              <option value="ALL">Statut Rapprochement : Tous</option>
-              <option value="MATCHED">Rapproché / Lettré Uniquement</option>
-              <option value="PENDING">À Échoir / En Cours</option>
-            </select>
-          </div>
+              <lucide-icon name="x" size="12" />
+            </button>
+          }
         </div>
 
-        <!-- Tableau Haute Densité Institutionnel -->
-        <div class="overflow-x-auto rounded-xl">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="tabular bg-surface-container-low text-label font-bold uppercase tracking-wider text-secondary">
-                <th class="py-2.5 px-3">Date</th>
-                <th class="py-2.5 px-2">N° Écr.</th>
-                <th class="py-2.5 px-2">Jnl</th>
-                <th class="py-2.5 px-3">Compte SYSCOHADA</th>
-                <th class="py-2.5 px-3">Tiers / Libellé de la pièce</th>
-                <th class="py-2.5 px-3 text-right">Débit (FCFA)</th>
-                <th class="py-2.5 px-3 text-right">Crédit (FCFA)</th>
-                <th class="py-2.5 px-2 text-center">Rappr.</th>
-                <th class="py-2.5 px-2 text-center">PJ</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-surface-container text-body-sm">
-              @for (row of filteredJournal(); track $index) {
-                <tr class="hover:bg-surface-container-low/70 transition-colors" [class.bg-surface-container-low-30]="row.counterpart">
-                  <td class="tabular py-2 px-3 text-secondary text-xs">{{ row.date | shortDate }}</td>
-                  <td class="tabular py-2 px-2 font-semibold text-on-surface text-xs">{{ row.entry }}</td>
-                  <td class="py-2 px-2">
-                    <span class="rounded bg-surface-container px-1.5 py-0.5 text-xs font-bold text-secondary font-mono">{{ row.journal }}</span>
+        <app-select
+          [options]="fiscalYearOptions()"
+          [value]="selectedFiscalYearId()"
+          (valueChange)="onFiscalYearChange($event)"
+          variant="subtle"
+          size="sm"
+          prefixIcon="calendar"
+          searchPlaceholder="Rechercher un exercice..."
+        />
+
+        <app-select
+          [options]="lockFilterOptions"
+          [value]="lockFilter()"
+          (valueChange)="onLockFilterChange($event)"
+          variant="subtle"
+          size="sm"
+          prefixIcon="lock"
+          [searchable]="false"
+        />
+
+        <app-select
+          [options]="balanceFilterOptions"
+          [value]="balanceFilter()"
+          (valueChange)="onBalanceFilterChange($event)"
+          variant="subtle"
+          size="sm"
+          prefixIcon="scale"
+          [searchable]="false"
+        />
+
+        <app-select
+          [options]="orderingOptions"
+          [value]="ordering()"
+          (valueChange)="onOrderingChange($event)"
+          variant="subtle"
+          size="sm"
+          prefixIcon="filter"
+          [searchable]="false"
+        />
+      </div>
+
+      <!-- Tableau Haute Densité Institutionnel -->
+      <div class="overflow-x-auto rounded-xl border border-surface-container">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="tabular bg-surface-container-low text-label font-bold uppercase tracking-wider text-secondary">
+              <th class="py-2.5 px-3">Date</th>
+              <th class="py-2.5 px-2">N° Écr.</th>
+              <th class="py-2.5 px-2">Jnl</th>
+              <th class="py-2.5 px-3">Compte SYSCOHADA</th>
+              <th class="py-2.5 px-3">Tiers / Libellé de la pièce</th>
+              <th class="py-2.5 px-3 text-right">Débit (FCFA)</th>
+              <th class="py-2.5 px-3 text-right">Crédit (FCFA)</th>
+              <th class="py-2.5 px-2 text-center">Statut</th>
+              <th class="py-2.5 px-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-surface-container text-body-sm">
+            @if (loadingEntries() && flatRows().length === 0) {
+              @for (sk of [1, 2, 3, 4, 5, 6]; track sk) {
+                <tr class="animate-pulse">
+                  <td class="py-3 px-3"><div class="h-3.5 w-16 rounded bg-slate-200"></div></td>
+                  <td class="py-3 px-2"><div class="h-3.5 w-28 rounded bg-slate-200"></div></td>
+                  <td class="py-3 px-2"><div class="h-5 w-10 rounded bg-slate-200"></div></td>
+                  <td class="py-3 px-3"><div class="h-4 w-32 rounded bg-slate-200"></div></td>
+                  <td class="py-3 px-3"><div class="h-4 w-48 rounded bg-slate-200"></div></td>
+                  <td class="py-3 px-3"><div class="ml-auto h-4 w-20 rounded bg-slate-200"></div></td>
+                  <td class="py-3 px-3"><div class="ml-auto h-4 w-20 rounded bg-slate-200"></div></td>
+                  <td class="py-3 px-2"><div class="mx-auto h-5 w-16 rounded-full bg-slate-200"></div></td>
+                  <td class="py-3 px-3"><div class="ml-auto h-6 w-20 rounded bg-slate-200"></div></td>
+                </tr>
+              }
+            } @else {
+              @for (row of flatRows(); track row.line.id) {
+                <tr
+                  class="hover:bg-surface-container-low/70 transition-colors"
+                  [class.border-t-2]="row.isFirstOfEntry && $index > 0"
+                  [class.border-slate-200]="row.isFirstOfEntry && $index > 0"
+                  [class.bg-slate-50/40]="!row.isFirstOfEntry"
+                >
+                  <td class="tabular py-2.5 px-3 text-secondary text-xs whitespace-nowrap">
+                    @if (row.isFirstOfEntry) {
+                      {{ row.entry.entry_date | shortDate }}
+                    }
                   </td>
-                  <td class="py-2 px-3">
-                    <span class="tabular font-bold" [class]="row.account.startsWith('5') ? 'text-primary' : 'text-on-surface'">{{ row.account }}</span>
-                    <span class="block text-secondary text-xs truncate max-w-[130px]">{{ row.accountLabel }}</span>
+                  <td class="tabular py-2.5 px-2 text-xs whitespace-nowrap">
+                    @if (row.isFirstOfEntry) {
+                      <button
+                        type="button"
+                        (click)="openEntryDetail(row.entry)"
+                        class="font-bold text-primary hover:underline cursor-pointer text-left"
+                        [title]="row.entry.memo"
+                      >
+                        {{ row.entry.entry_number }}
+                      </button>
+                    }
                   </td>
-                  <td class="py-2 px-3">
-                    <p class="font-medium text-on-surface truncate max-w-[160px]">{{ row.label }}</p>
-                    <span class="tabular text-xs text-secondary">{{ row.reference }}</span>
+                  <td class="py-2.5 px-2 whitespace-nowrap">
+                    @if (row.isFirstOfEntry) {
+                      <span
+                        class="rounded bg-surface-container px-1.5 py-0.5 text-[11px] font-bold text-secondary font-mono"
+                        [title]="row.entry.journal_name"
+                      >
+                        {{ row.entry.journal_code }}
+                      </span>
+                    }
                   </td>
-                  <td class="tabular py-2 px-3 text-right font-bold" [class.text-on-surface]="row.debit > 0" [class.text-secondary]="row.debit === 0">
-                    {{ row.debit > 0 ? (row.debit | fcfa) : '-' }}
-                  </td>
-                  <td class="tabular py-2 px-3 text-right font-bold" [class.text-on-surface]="row.credit > 0" [class.text-secondary]="row.credit === 0">
-                    {{ row.credit > 0 ? (row.credit | fcfa) : '-' }}
-                  </td>
-                  <td class="py-2 px-2 text-center">
+                  <td class="py-2.5 px-3">
                     <span
-                      class="inline-flex items-center px-1.5 py-0.5 rounded-full text-badge font-bold"
-                      [class]="row.status === 'Rapproché' || row.status === 'Lettré' ? 'bg-success-fixed text-on-success-fixed' : 'bg-surface-container text-secondary'"
-                    >{{ row.status }}</span>
+                      class="tabular font-bold text-xs"
+                      [class.text-primary]="row.line.account_code.startsWith('5')"
+                      [class.text-on-surface]="!row.line.account_code.startsWith('5')"
+                    >
+                      {{ row.line.account_code }}
+                    </span>
+                    <span class="block text-secondary text-[11px] truncate max-w-[180px]" [title]="row.line.account_name">
+                      {{ row.line.account_name }}
+                    </span>
                   </td>
-                  <td class="py-2 px-2 text-center">
-                    <lucide-icon [name]="row.attachment.icon" size="16" class="text-primary cursor-pointer hover:opacity-75" [title]="row.attachment.title" />
+                  <td class="py-2.5 px-3">
+                    <p class="font-medium text-on-surface text-xs truncate max-w-[260px]" [title]="row.line.memo || row.entry.memo">
+                      {{ row.line.memo || row.entry.memo }}
+                    </p>
+                    <div class="flex items-center gap-1.5 text-[11px] text-secondary">
+                      @if (row.line.third_party_name) {
+                        <span class="font-semibold text-primary truncate max-w-[160px]">
+                          {{ row.line.third_party_name }}
+                        </span>
+                        <span>·</span>
+                      }
+                      <span class="tabular truncate max-w-[140px]">
+                        {{ row.entry.source_document_ref || '—' }}
+                      </span>
+                    </div>
+                  </td>
+                  <td
+                    class="tabular py-2.5 px-3 text-right font-bold text-xs whitespace-nowrap"
+                    [class.text-on-surface]="row.debitNum > 0"
+                    [class.text-slate-300]="row.debitNum === 0"
+                  >
+                    {{ row.debitNum > 0 ? (row.debitNum | fcfa) : '—' }}
+                  </td>
+                  <td
+                    class="tabular py-2.5 px-3 text-right font-bold text-xs whitespace-nowrap"
+                    [class.text-on-surface]="row.creditNum > 0"
+                    [class.text-slate-300]="row.creditNum === 0"
+                  >
+                    {{ row.creditNum > 0 ? (row.creditNum | fcfa) : '—' }}
+                  </td>
+                  <td class="py-2.5 px-2 text-center whitespace-nowrap">
+                    @if (row.isFirstOfEntry) {
+                      <div class="inline-flex items-center gap-1">
+                        <span
+                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold"
+                          [class]="row.entry.is_locked ? 'bg-success-fixed text-on-success-fixed' : 'bg-amber-100 text-amber-800'"
+                        >
+                          <lucide-icon [name]="row.entry.is_locked ? 'lock' : 'unlock'" size="10" />
+                          {{ row.entry.is_locked ? 'Verrouillé' : 'Brouillon' }}
+                        </span>
+                      </div>
+                    }
+                  </td>
+                  <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                    @if (row.isFirstOfEntry) {
+                      <div class="inline-flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          (click)="openEntryDetail(row.entry)"
+                          title="Consulter le détail de la pièce"
+                          aria-label="Consulter le détail"
+                          class="flex h-7 w-7 items-center justify-center rounded-lg text-secondary hover:bg-surface-container hover:text-primary transition-colors cursor-pointer"
+                        >
+                          <lucide-icon name="eye" size="15" />
+                        </button>
+                        <button
+                          type="button"
+                          (click)="openEditModal(row.entry)"
+                          [disabled]="row.entry.is_locked"
+                          [title]="row.entry.is_locked ? 'Pièce verrouillée (modification interdite)' : 'Modifier cette pièce'"
+                          aria-label="Modifier cette pièce"
+                          class="flex h-7 w-7 items-center justify-center rounded-lg text-secondary hover:bg-blue-50 hover:text-primary disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        >
+                          <lucide-icon name="file-edit" size="15" />
+                        </button>
+                        <button
+                          type="button"
+                          (click)="deleteEntry(row.entry)"
+                          [disabled]="row.entry.is_locked || deletingEntryId() === row.entry.id"
+                          [title]="row.entry.is_locked ? 'Pièce verrouillée (suppression interdite)' : 'Supprimer cette pièce'"
+                          aria-label="Supprimer cette pièce"
+                          class="flex h-7 w-7 items-center justify-center rounded-lg text-secondary hover:bg-rose-50 hover:text-rose-600 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        >
+                          @if (deletingEntryId() === row.entry.id) {
+                            <lucide-icon name="loader-2" size="14" class="animate-spin" />
+                          } @else {
+                            <lucide-icon name="trash-2" size="15" />
+                          }
+                        </button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="9" class="py-12 text-center text-xs text-secondary">
+                    <lucide-icon name="inbox" size="28" class="mx-auto text-slate-300 mb-2" />
+                    <p class="font-bold text-on-surface">Aucune écriture trouvée pour ces critères</p>
+                    <button
+                      type="button"
+                      (click)="clearFilters()"
+                      class="mt-2 inline-flex items-center gap-1 rounded-lg bg-surface-container px-3 py-1.5 text-xs font-semibold text-primary hover:bg-surface-container-high cursor-pointer"
+                    >
+                      Réinitialiser les filtres
+                    </button>
                   </td>
                 </tr>
               }
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Pied de Tableau : Équilibre Comptable Débit / Crédit -->
-        <div class="rounded-xl bg-surface-container-low p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div class="flex items-center gap-2">
-            <span class="h-2.5 w-2.5 rounded-full bg-primary"></span>
-            <span class="tabular text-label font-bold text-on-surface">Contrôle Arithmétique Balance :</span>
-            <span class="text-body-sm text-primary font-bold">Équilibre Débit = Crédit conforme OHADA</span>
-          </div>
-          <div class="flex items-center gap-4 text-right">
-            <div>
-              <span class="text-badge uppercase text-secondary block">Total Débit Extrait</span>
-              <span class="tabular text-body-md font-bold text-on-surface">{{ fin.journalTotals().debit | fcfa }} FCFA</span>
-            </div>
-            <div>
-              <span class="text-badge uppercase text-secondary block">Total Crédit Extrait</span>
-              <span class="tabular text-body-md font-bold text-on-surface">{{ fin.journalTotals().credit | fcfa }} FCFA</span>
-            </div>
-            <div class="pl-2">
-              <span class="rounded bg-success-fixed px-2 py-1 text-badge font-bold uppercase text-on-success-fixed">Écart 0.00</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Colonne DROITE (5 cols) : Rapprochement Bancaire & Flux Détectés IA -->
-    <section class="lg:col-span-5 flex flex-col gap-3">
-      <!-- Sélecteur de Compte Bancaire Institutionnel -->
-      <div class="card flex flex-col gap-3 p-5">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-container text-primary">
-              <lucide-icon name="wallet" size="18" />
-            </div>
-            <div>
-              <h3 class="text-headline-sm font-bold text-on-surface">État de Rapprochement</h3>
-              <span class="text-body-sm text-secondary">Réconciliation bancaire bilatérale</span>
-            </div>
-          </div>
-          <span class="rounded-full bg-success-fixed px-2 py-0.5 text-label font-bold text-on-success-fixed">Audité</span>
-        </div>
-
-        <div class="flex flex-col gap-1">
-          <label class="text-badge font-bold uppercase text-secondary" for="select-bank-account">Sélection du Compte Trésorerie :</label>
-          <select
-            id="select-bank-account"
-            class="h-10 w-full rounded-lg bg-surface-container-low px-3 text-body-sm font-semibold text-on-surface focus:outline-none focus:ring-1 focus:ring-primary shadow-sm"
-            [value]="selectedBankAccount()"
-            (change)="selectedBankAccount.set($any($event.target).value)"
-          >
-            @for (acc of fin.bankAccounts; track acc.account) {
-              <option [value]="acc.account">{{ acc.bank }} - {{ acc.label }} ({{ acc.account }})</option>
             }
-          </select>
-        </div>
+          </tbody>
+        </table>
+      </div>
 
-        <!-- Fiche de Réconciliation Bilatérale SYSCOHADA -->
-        <div class="rounded-xl bg-surface-container-low p-4 flex flex-col gap-2">
-          <div class="flex items-center justify-between pb-2 border-b border-surface-container">
-            <span class="text-body-sm text-secondary">Solde relevé bancaire (extrait au {{ bankReconciliation().statementDate | shortDate }})</span>
-            <span class="tabular text-body-md font-bold text-on-surface">{{ bankReconciliation().statementBalance | fcfa }} FCFA</span>
-          </div>
-          <div class="flex items-center justify-between text-secondary">
-            <span class="text-body-sm flex items-center gap-1">
-              <lucide-icon name="minus-circle" size="14" class="text-error" />
-              Moins : Chèques émis non encore débités
-            </span>
-            <span class="tabular text-body-sm font-medium text-error">- {{ bankReconciliation().outstandingCheques | fcfa }} FCFA</span>
-          </div>
-          <div class="flex items-center justify-between text-secondary">
-            <span class="text-body-sm flex items-center gap-1">
-              <lucide-icon name="plus-circle" size="14" class="text-primary" />
-              Plus : Remises de chèques & virements en cours
-            </span>
-            <span class="tabular text-body-sm font-medium text-primary">+ {{ bankReconciliation().depositsInTransit | fcfa }} FCFA</span>
-          </div>
+      <!-- Pagination Serveur + Contrôle Arithmétique Balance -->
+      <div class="rounded-xl bg-surface-container-low p-3.5 flex flex-col lg:flex-row items-center justify-between gap-4">
+        <!-- Pagination -->
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="goToPage(currentPage() - 1)"
+            [disabled]="!hasPrevious() || loadingEntries()"
+            class="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold text-on-surface hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <lucide-icon name="chevron-left" size="14" />
+            <span>Précédent</span>
+          </button>
 
-          <div class="pt-2 border-t border-surface-container flex items-center justify-between bg-surface-container-lowest p-3 rounded-lg shadow-sm">
-            <div>
-              <span class="text-badge font-bold uppercase text-secondary block">Solde Comptable Théorique</span>
-              <span class="tabular text-headline-sm font-bold text-primary">{{ bankReconciliation().bookBalance | fcfa }} FCFA</span>
-            </div>
-            <div class="text-right">
-              <span class="tabular font-bold text-primary bg-primary/10 px-2 py-1 rounded text-label">Écart Réconciliation : 0 FCFA</span>
-              <span class="block text-xs text-secondary mt-0.5">Validé par Commissaire aux Comptes</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Actions Rapides IA -->
-        <div class="flex items-center justify-between text-xs text-secondary">
-          <span class="flex items-center gap-1">
-            <lucide-icon name="zap" size="14" class="text-primary" />
-            {{ fin.pendingFlows().length }} flux en attente de validation assistée
+          <span class="px-2.5 text-xs font-semibold text-secondary tabular">
+            Page <strong class="text-on-surface">{{ currentPage() }}</strong>
+            &bull; {{ totalCount() | fcfa }} pièces
           </span>
-          <button type="button" class="text-primary hover:underline font-semibold" (click)="autoMatchAll()">
-            Tout approuver (IA)
+
+          <button
+            type="button"
+            (click)="goToPage(currentPage() + 1)"
+            [disabled]="!hasNext() || loadingEntries()"
+            class="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold text-on-surface hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <span>Suivant</span>
+            <lucide-icon name="chevron-right" size="14" />
           </button>
         </div>
-      </div>
 
-      <!-- Flux Bancaires en attente d'imputation -->
-      <div class="card flex flex-col gap-3 p-5">
-        <div class="flex items-center justify-between">
+        <!-- Totaux D/C -->
+        <div class="flex flex-wrap items-center gap-4 text-right">
           <div>
-            <h3 class="text-headline-sm font-bold text-on-surface flex items-center gap-1.5">
-              <lucide-icon name="refresh-ccw" size="18" class="text-primary" />
-              Flux Détectés & Match IA
-            </h3>
-            <span class="text-body-sm text-secondary">Reconnaissance de libellé bancaire → Écriture OHADA</span>
+            <span class="text-badge uppercase text-secondary block">Total Débit Extrait</span>
+            <span class="tabular text-body-md font-bold text-on-surface">{{ pageTotals().debit | fcfa }} FCFA</span>
           </div>
-          <span class="rounded-full bg-secondary-container px-2 py-0.5 text-label font-bold text-on-secondary-container">
-            {{ fin.pendingFlows().length }} Éléments
-          </span>
-        </div>
-
-        <div class="flex flex-col gap-2.5">
-          @for (flow of fin.pendingFlows(); track flow.id) {
-            <div class="rounded-xl bg-surface-container-low hover:bg-surface-container transition-all p-3 flex flex-col gap-2">
-              <div class="flex items-start justify-between">
-                <div class="flex items-center gap-2">
-                  <div
-                    class="flex h-7 w-7 items-center justify-center rounded-lg"
-                    [class]="flow.amount > 0 ? 'bg-success-fixed text-on-success-fixed' : 'bg-surface-container text-secondary'"
-                  >
-                    <lucide-icon [name]="flow.amount > 0 ? 'arrow-down' : 'arrow-up'" size="14" />
-                  </div>
-                  <div>
-                    <div class="flex items-center gap-2">
-                      <span class="tabular font-bold" [class]="flow.amount > 0 ? 'text-primary' : 'text-on-surface'">
-                        {{ flow.amount | fcfa : true }} FCFA
-                      </span>
-                      <span class="rounded bg-success-fixed px-1.5 py-0.2 text-badge font-bold text-on-success-fixed">
-                        {{ flow.tag }}
-                      </span>
-                    </div>
-                    <p class="text-body-sm font-semibold text-on-surface">{{ flow.label }}</p>
-                  </div>
-                </div>
-                <span class="tabular text-xs text-secondary">{{ flow.date | shortDate }}</span>
-              </div>
-
-              <div class="rounded-lg bg-surface-container-lowest p-2 text-xs flex flex-col gap-1">
-                <div class="flex items-center justify-between text-secondary">
-                  <span>Réf. bancaire : {{ flow.bankRef }}</span>
-                  <span class="font-semibold text-on-surface">{{ flow.document }}</span>
-                </div>
-                <p class="text-secondary">
-                  Proposition IA : <strong class="text-on-surface">Débit {{ flow.debitAccount.code }} / Crédit {{ flow.creditAccount.code }}</strong>
-                </p>
-              </div>
-
-              <div class="flex items-center justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  class="rounded bg-primary px-3 py-1 text-xs font-bold text-white shadow-sm transition-all hover:bg-primary-container flex items-center gap-1"
-                  (click)="validateFlow(flow.id)"
-                >
-                  <lucide-icon name="check" size="14" />
-                  {{ flow.actionLabel }}
-                </button>
-              </div>
-            </div>
-          } @empty {
-            <div class="p-6 text-center text-body-sm text-secondary bg-surface-container-low rounded-xl">
-              <lucide-icon name="check-circle-2" size="24" class="text-success mx-auto mb-1 block" />
-              Tous les flux bancaires ont été lettrés et imputés au Grand Livre.
-            </div>
-          }
+          <div>
+            <span class="text-badge uppercase text-secondary block">Total Crédit Extrait</span>
+            <span class="tabular text-body-md font-bold text-on-surface">{{ pageTotals().credit | fcfa }} FCFA</span>
+          </div>
+          <div class="pl-1">
+            <span
+              class="rounded px-2.5 py-1 text-badge font-bold uppercase"
+              [class]="pageTotals().isBalanced ? 'bg-success-fixed text-on-success-fixed' : 'bg-rose-100 text-rose-700'"
+            >
+              {{ pageTotals().isBalanced ? 'Écart 0.00' : ('Écart ' + (pageTotals().diff | fcfa)) }}
+            </span>
+          </div>
         </div>
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <!-- Contrôles de Clôture & Certificat de Conformité Bancaire -->
   <section class="card flex flex-col gap-3 p-5">
@@ -505,7 +503,7 @@
           <lucide-icon name="shield-check" size="18" />
         </div>
         <div>
-          <h3 class="text-headline-sm font-bold text-on-surface">Contrôles de Clôture Mensuelle & Audit Bancaire Continu</h3>
+          <h3 class="text-headline-sm font-bold text-on-surface">Contrôles de Clôture Mensuelle &amp; Audit Bancaire Continu</h3>
           <span class="text-body-sm text-secondary">Checklist réglementaire avant transmission du dossier aux institutions prêteuses (BOAD, SG, Ecobank)</span>
         </div>
       </div>
@@ -527,19 +525,264 @@
         </div>
       }
     </div>
-
-    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 text-secondary text-xs border-t border-surface-container">
-      <div class="flex items-center gap-2">
-        <lucide-icon name="fingerprint" size="16" class="text-primary" />
-        <span>Empreinte cryptographique FEC : <code class="font-mono text-on-surface font-semibold">SHA256:7f9a2e...c81b90</code></span>
-      </div>
-      <div class="flex items-center gap-3">
-        <span>Expert comptable référent : <strong>K. Kouamé (Agrée ONECCA CI)</strong></span>
-      </div>
-    </div>
   </section>
 </div>
 
-<!-- Modal Écriture Manuelle Rapide (Composant extrait) -->
-<app-entry-dialog #entryDialog />
+<!-- MODAL DÉTAIL D'UNE ÉCRITURE (GET /api/ledger/entries/{id}/) -->
+@if (detailEntry(); as entry) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-navy/60 backdrop-blur-xs p-4"
+    role="dialog"
+    aria-modal="true"
+    (click)="closeDetail()"
+  >
+    <div
+      class="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded bg-primary/10 px-2 py-0.5 font-mono text-xs font-bold text-primary">
+              {{ entry.journal_code }}
+            </span>
+            <h3 class="text-lg font-bold text-on-surface">{{ entry.entry_number }}</h3>
+            <span
+              class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+              [class]="entry.is_locked ? 'bg-success-fixed text-on-success-fixed' : 'bg-amber-100 text-amber-800'"
+            >
+              <lucide-icon [name]="entry.is_locked ? 'lock' : 'unlock'" size="11" />
+              {{ entry.is_locked ? 'Verrouillé' : 'Brouillon' }}
+            </span>
+          </div>
+          <p class="mt-1 text-xs text-secondary">
+            {{ entry.journal_name }} &bull; Date : <strong class="text-on-surface">{{ entry.entry_date }}</strong>
+            @if (entry.source_document_ref) {
+              &bull; Pièce : <code class="font-mono text-on-surface">{{ entry.source_document_ref }}</code>
+            }
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="closeDetail()"
+          class="rounded-lg p-1.5 text-secondary hover:bg-slate-100 cursor-pointer"
+          aria-label="Fermer"
+        >
+          <lucide-icon name="x" size="18" />
+        </button>
+      </div>
 
+      <p class="mt-4 rounded-xl bg-slate-50 border border-slate-200/70 px-4 py-3 text-sm font-medium text-on-surface">
+        {{ entry.memo }}
+      </p>
+
+      <!-- Lignes Débit / Crédit -->
+      <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-50 text-secondary font-bold uppercase tracking-wider text-[11px]">
+              <th class="py-2.5 px-3">Compte</th>
+              <th class="py-2.5 px-3">Libellé / Tiers</th>
+              <th class="py-2.5 px-3 text-right">Débit</th>
+              <th class="py-2.5 px-3 text-right">Crédit</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (line of entry.lines; track line.id) {
+              <tr>
+                <td class="py-2.5 px-3 whitespace-nowrap">
+                  <span class="font-mono font-bold text-primary">{{ line.account_code }}</span>
+                  <span class="block text-[11px] text-secondary">{{ line.account_name }}</span>
+                </td>
+                <td class="py-2.5 px-3">
+                  <span class="font-medium text-on-surface">{{ line.memo }}</span>
+                  @if (line.third_party_name) {
+                    <span class="block text-[11px] font-semibold text-primary">
+                      {{ line.third_party_code }} — {{ line.third_party_name }}
+                    </span>
+                  }
+                </td>
+                <td class="py-2.5 px-3 text-right tabular font-bold">
+                  {{ parseAmount(line.debit) > 0 ? (parseAmount(line.debit) | fcfa) + ' F' : '—' }}
+                </td>
+                <td class="py-2.5 px-3 text-right tabular font-bold">
+                  {{ parseAmount(line.credit) > 0 ? (parseAmount(line.credit) | fcfa) + ' F' : '—' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr class="bg-slate-50 font-bold border-t border-slate-200">
+              <td colspan="2" class="py-2.5 px-3 text-secondary uppercase text-[11px]">
+                Total Pièce {{ entry.is_balanced ? '(Équilibrée)' : '(Déséquilibrée)' }}
+              </td>
+              <td class="py-2.5 px-3 text-right tabular text-on-surface">{{ detailTotals().debit | fcfa }} FCFA</td>
+              <td class="py-2.5 px-3 text-right tabular text-on-surface">{{ detailTotals().credit | fcfa }} FCFA</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="mt-5 flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+        <div class="flex items-center gap-2">
+          @if (!entry.is_locked) {
+            <button
+              type="button"
+              (click)="openEditModal(entry)"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-white hover:bg-primary-container cursor-pointer"
+            >
+              <lucide-icon name="file-edit" size="14" />
+              <span>Modifier</span>
+            </button>
+            <button
+              type="button"
+              (click)="deleteEntry(entry)"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+            >
+              <lucide-icon name="trash-2" size="14" />
+              <span>Supprimer</span>
+            </button>
+          }
+        </div>
+        <button
+          type="button"
+          (click)="closeDetail()"
+          class="rounded-xl bg-surface-container px-4 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-high cursor-pointer"
+        >
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL MODIFICATION D'UNE ÉCRITURE (PUT /api/ledger/entries/{id}/) -->
+@if (editingEntry(); as target) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-navy/60 backdrop-blur-xs p-4"
+    role="dialog"
+    aria-modal="true"
+    (click)="closeEditModal()"
+  >
+    <form
+      (submit)="saveEntryEdit($event)"
+      class="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-start justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-bold text-on-surface">Modifier la pièce comptable</h3>
+          <p class="text-xs text-secondary font-mono">{{ target.entry_number }}</p>
+        </div>
+        <button
+          type="button"
+          (click)="closeEditModal()"
+          class="rounded-lg p-1.5 text-secondary hover:bg-slate-100 cursor-pointer"
+          aria-label="Fermer"
+        >
+          <lucide-icon name="x" size="18" />
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-secondary mb-1">N° de pièce *</label>
+          <input
+            type="text"
+            required
+            [ngModel]="editEntryNumber()"
+            (ngModelChange)="editEntryNumber.set($event)"
+            name="editEntryNumber"
+            class="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-mono font-semibold text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-secondary mb-1">Date d'écriture *</label>
+          <input
+            type="date"
+            required
+            [ngModel]="editEntryDate()"
+            (ngModelChange)="editEntryDate.set($event)"
+            name="editEntryDate"
+            class="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </div>
+
+        <app-select
+          label="Journal"
+          [options]="editJournalOptions()"
+          [value]="editJournalId()"
+          (valueChange)="editJournalId.set($event ?? target.journal)"
+          searchPlaceholder="Rechercher un journal..."
+        />
+
+        <app-select
+          label="Exercice fiscal"
+          [options]="editFiscalYearOptions()"
+          [value]="editFiscalYearId()"
+          (valueChange)="editFiscalYearId.set($event ?? target.fiscal_year)"
+          searchPlaceholder="Rechercher un exercice..."
+        />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-secondary mb-1">Libellé / Mémo *</label>
+        <input
+          type="text"
+          required
+          [ngModel]="editMemo()"
+          (ngModelChange)="editMemo.set($event)"
+          name="editMemo"
+          class="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+        />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-secondary mb-1">Référence pièce justificative</label>
+        <input
+          type="text"
+          [ngModel]="editSourceRef()"
+          (ngModelChange)="editSourceRef.set($event)"
+          name="editSourceRef"
+          placeholder="Ex: FAC-2026-001"
+          class="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-mono text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+        />
+      </div>
+
+      <label class="flex items-center gap-2 text-xs font-medium text-on-surface cursor-pointer">
+        <input
+          type="checkbox"
+          [ngModel]="editIsLocked()"
+          (ngModelChange)="editIsLocked.set($event)"
+          name="editIsLocked"
+          class="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+        />
+        <span>Verrouiller définitivement la pièce après enregistrement (Piste d'audit AUDCIF)</span>
+      </label>
+
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+        <button
+          type="button"
+          (click)="closeEditModal()"
+          class="rounded-xl bg-surface-container px-4 py-2 text-xs font-semibold text-secondary hover:bg-surface-container-high cursor-pointer"
+        >
+          Annuler
+        </button>
+        <button
+          type="submit"
+          [disabled]="savingEdit()"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white hover:bg-primary-container disabled:opacity-60 cursor-pointer"
+        >
+          @if (savingEdit()) {
+            <lucide-icon name="loader-2" size="14" class="animate-spin" />
+            <span>Enregistrement...</span>
+          } @else {
+            <lucide-icon name="check" size="14" />
+            <span>Enregistrer les modifications</span>
+          }
+        </button>
+      </div>
+    </form>
+  </div>
+}
