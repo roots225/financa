@@ -61,8 +61,14 @@ export const routes: Routes = [
       import('./pages/etats-financiers/etats-financiers').then((m) => m.EtatsFinanciersPage),
   },
   {
+    path: 'balance-generale',
+    title: 'Balance Générale des Comptes — Finança',
+    loadComponent: () =>
+      import('./pages/balance-generale/balance-generale').then((m) => m.BalanceGeneralePage),
+  },
+  {
     path: 'analyse-risques',
-    title: 'Analyse des risques — Finança',
+    title: 'Bilan enrichi et analyse BCEAO — Finança',
     loadComponent: () =>
       import('./pages/analyse-risques/analyse-risques').then((m) => m.AnalyseRisquesPage),
   },

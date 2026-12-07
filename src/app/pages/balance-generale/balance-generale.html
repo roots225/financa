@@ -1,0 +1,314 @@
+<div class="flex flex-col w-full gap-5">
+  <!-- EN-TÊTE CONTEXTUEL -->
+  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div class="flex flex-col gap-1.5">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h1 class="text-headline-lg text-on-surface font-bold tracking-tight">Balance Générale</h1>
+        <span
+          class="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-badge font-bold uppercase tracking-wider flex items-center gap-1.5"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+          SYSCOHADA Révisé · 6 Colonnes
+        </span>
+        @if (isGoldenRuleValid()) {
+          <span
+            class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700"
+          >
+            <lucide-icon name="check-circle-2" size="13" />
+            Équilibrée
+          </span>
+        } @else {
+          <span
+            class="inline-flex items-center gap-1 rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700"
+          >
+            <lucide-icon name="alert-triangle" size="13" />
+            Déséquilibre détecté
+          </span>
+        }
+      </div>
+      <div class="flex items-center gap-2 text-secondary text-body-sm flex-wrap">
+        <span class="font-medium text-on-surface">{{ fin.entity.name }}</span>
+        <span class="text-outline-variant">•</span>
+        <span>{{ rows().length }} comptes actifs</span>
+        <span class="text-outline-variant">•</span>
+        <span>Devise : {{ fin.entity.currency }}</span>
+      </div>
+    </div>
+
+    <!-- BARRE D'ACTIONS -->
+    <div class="flex items-center gap-2 flex-wrap">
+      @if (fiscalYearOptions().length > 0) {
+        <div class="w-52">
+          <app-select
+            [options]="fiscalYearOptions()"
+            [ngModel]="selectedFiscalYearId()"
+            (ngModelChange)="onFiscalYearChange($event)"
+            size="sm"
+            placeholder="Exercice fiscal"
+            searchPlaceholder="Rechercher un exercice..."
+          />
+        </div>
+      }
+
+      <button
+        type="button"
+        (click)="loadTrialBalance()"
+        [disabled]="loading()"
+        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-surface-container-low text-on-surface text-body-sm font-semibold shadow-sm transition-colors border border-surface-container cursor-pointer disabled:opacity-50"
+      >
+        <lucide-icon
+          [name]="loading() ? 'loader-2' : 'refresh-cw'"
+          size="15"
+          [class.animate-spin]="loading()"
+        />
+        <span>{{ loading() ? 'Chargement…' : 'Actualiser' }}</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="exportCsv()"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary-container text-white text-body-sm font-semibold shadow-sm transition-colors cursor-pointer"
+      >
+        <lucide-icon name="download" size="15" />
+        <span>Exporter CSV</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- CONTRÔLE DE LA RÈGLE D'OR (3 CARTES SYNTHÈSE) -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+    <!-- Ouverture -->
+    <div class="p-4 rounded-xl bg-white shadow-sm border border-surface-container flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-secondary">
+          1. Soldes d'Ouverture (A-Nouveaux)
+        </span>
+        <span
+          class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+          [class.bg-emerald-50]="openingGap() < 1"
+          [class.text-emerald-700]="openingGap() < 1"
+          [class.bg-rose-50]="openingGap() >= 1"
+          [class.text-rose-700]="openingGap() >= 1"
+        >
+          {{ openingGap() < 1 ? 'Écart 0' : 'Écart ' + (openingGap() | fcfa) }}
+        </span>
+      </div>
+      <div class="flex items-baseline justify-between gap-2 pt-1">
+        <div>
+          <span class="block text-[10px] uppercase text-secondary">Débit Ouv.</span>
+          <span class="font-mono text-base font-bold text-slate-800">{{ grandTotals().openingDebit | fcfa }}</span>
+        </div>
+        <div class="text-right">
+          <span class="block text-[10px] uppercase text-secondary">Crédit Ouv.</span>
+          <span class="font-mono text-base font-bold text-slate-800">{{ grandTotals().openingCredit | fcfa }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mouvements -->
+    <div class="p-4 rounded-xl bg-white shadow-sm border border-surface-container flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-secondary">
+          2. Mouvements de l'Exercice
+        </span>
+        <span
+          class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+          [class.bg-emerald-50]="movementGap() < 1"
+          [class.text-emerald-700]="movementGap() < 1"
+          [class.bg-rose-50]="movementGap() >= 1"
+          [class.text-rose-700]="movementGap() >= 1"
+        >
+          {{ movementGap() < 1 ? 'Écart 0' : 'Écart ' + (movementGap() | fcfa) }}
+        </span>
+      </div>
+      <div class="flex items-baseline justify-between gap-2 pt-1">
+        <div>
+          <span class="block text-[10px] uppercase text-secondary">Mvt Débit</span>
+          <span class="font-mono text-base font-bold text-blue-600">{{ grandTotals().movementDebit | fcfa }}</span>
+        </div>
+        <div class="text-right">
+          <span class="block text-[10px] uppercase text-secondary">Mvt Crédit</span>
+          <span class="font-mono text-base font-bold text-blue-600">{{ grandTotals().movementCredit | fcfa }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clôture -->
+    <div class="p-4 rounded-xl bg-white shadow-sm border border-surface-container flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-secondary">
+          3. Soldes de Clôture
+        </span>
+        <span
+          class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+          [class.bg-emerald-50]="closingGap() < 1"
+          [class.text-emerald-700]="closingGap() < 1"
+          [class.bg-rose-50]="closingGap() >= 1"
+          [class.text-rose-700]="closingGap() >= 1"
+        >
+          {{ closingGap() < 1 ? 'Écart 0' : 'Écart ' + (closingGap() | fcfa) }}
+        </span>
+      </div>
+      <div class="flex items-baseline justify-between gap-2 pt-1">
+        <div>
+          <span class="block text-[10px] uppercase text-secondary">Solde Déb.</span>
+          <span class="font-mono text-base font-bold text-emerald-600">{{ grandTotals().closingDebit | fcfa }}</span>
+        </div>
+        <div class="text-right">
+          <span class="block text-[10px] uppercase text-secondary">Solde Créd.</span>
+          <span class="font-mono text-base font-bold text-emerald-600">{{ grandTotals().closingCredit | fcfa }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARTE PRINCIPALE : BALANCE GÉNÉRALE DES COMPTES (6 COLONNES) -->
+  <section class="rounded-2xl border border-slate-200/90 bg-white shadow-sm overflow-hidden">
+    <!-- Card Header + Filter Input -->
+    <div class="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">
+          Balance Générale des Comptes (6 Colonnes)
+        </h2>
+        <p class="mt-0.5 text-xs text-slate-500">
+          Vérification de la règle d'or : Somme Débits = Somme Crédits pour Ouverture, Mouvements et Clôture
+        </p>
+      </div>
+
+      <!-- Search input -->
+      <div class="relative w-full sm:w-72">
+        <lucide-icon
+          name="search"
+          size="15"
+          class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+        />
+        <input
+          type="search"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          placeholder="Filtrer par compte (ex: 41, 52, 70)..."
+          aria-label="Filtrer par numéro ou intitulé de compte"
+          class="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+        />
+      </div>
+    </div>
+
+    <!-- Filtres rapides par classe SYSCOHADA -->
+    <div class="flex items-center justify-between gap-2 px-5 pb-3 flex-wrap">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        @for (cls of syscohadaClasses; track cls.code) {
+          <button
+            type="button"
+            (click)="selectClass(cls.code)"
+            class="rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer"
+            [class.bg-navy]="selectedClass() === cls.code"
+            [class.text-white]="selectedClass() === cls.code"
+            [class.bg-slate-100]="selectedClass() !== cls.code"
+            [class.text-slate-600]="selectedClass() !== cls.code"
+            [class.hover:bg-slate-200]="selectedClass() !== cls.code"
+          >
+            {{ cls.label }}
+          </button>
+        }
+      </div>
+
+      @if (isFiltered()) {
+        <button
+          type="button"
+          (click)="resetFilters()"
+          class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer"
+        >
+          <lucide-icon name="x" size="13" />
+          <span>Réinitialiser ({{ filteredRows().length }} / {{ rows().length }})</span>
+        </button>
+      }
+    </div>
+
+    <!-- Tableau 6 Colonnes -->
+    <div class="px-5 pb-5">
+      <div class="overflow-x-auto rounded-xl border border-slate-200/80">
+        <table class="w-full min-w-[920px] border-collapse text-left">
+          <thead>
+            <tr class="bg-navy text-[11px] font-bold uppercase tracking-wider text-slate-200">
+              <th scope="col" class="px-4 py-3.5 w-28">N° COMPTE</th>
+              <th scope="col" class="px-4 py-3.5">INTITULÉ</th>
+              <th scope="col" class="px-4 py-3.5 text-right whitespace-nowrap">DÉBIT OUV.</th>
+              <th scope="col" class="px-4 py-3.5 text-right whitespace-nowrap">CRÉDIT OUV.</th>
+              <th scope="col" class="px-4 py-3.5 text-right whitespace-nowrap">MVT DÉBIT</th>
+              <th scope="col" class="px-4 py-3.5 text-right whitespace-nowrap">MVT CRÉDIT</th>
+              <th scope="col" class="px-4 py-3.5 text-right whitespace-nowrap text-emerald-400">
+                SOLDE DÉB.
+              </th>
+              <th scope="col" class="px-4 py-3.5 text-right whitespace-nowrap text-emerald-400">
+                SOLDE CRÉD.
+              </th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-slate-100 text-xs">
+            @for (row of filteredRows(); track row.code) {
+              <tr class="transition-colors hover:bg-slate-50/90">
+                <td class="px-4 py-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+                  {{ row.code }}
+                </td>
+                <td class="px-4 py-3 text-slate-700">
+                  {{ row.label }}
+                </td>
+                <td class="px-4 py-3 text-right font-mono tabular text-slate-500 whitespace-nowrap">
+                  {{ row.openingDebit > 0 ? (row.openingDebit | fcfa) : '-' }}
+                </td>
+                <td class="px-4 py-3 text-right font-mono tabular text-slate-500 whitespace-nowrap">
+                  {{ row.openingCredit > 0 ? (row.openingCredit | fcfa) : '-' }}
+                </td>
+                <td class="px-4 py-3 text-right font-mono tabular text-blue-600 whitespace-nowrap">
+                  {{ row.movementDebit > 0 ? (row.movementDebit | fcfa) : '-' }}
+                </td>
+                <td class="px-4 py-3 text-right font-mono tabular text-blue-600 whitespace-nowrap">
+                  {{ row.movementCredit > 0 ? (row.movementCredit | fcfa) : '-' }}
+                </td>
+                <td class="px-4 py-3 text-right font-mono tabular font-bold text-slate-900 whitespace-nowrap">
+                  {{ row.closingDebit > 0 ? (row.closingDebit | fcfa) : '-' }}
+                </td>
+                <td class="px-4 py-3 text-right font-mono tabular font-bold text-slate-900 whitespace-nowrap">
+                  {{ row.closingCredit > 0 ? (row.closingCredit | fcfa) : '-' }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="px-6 py-12 text-center text-sm text-slate-500">
+                  Aucun compte ne correspond au filtre « {{ searchQuery() }} ».
+                </td>
+              </tr>
+            }
+          </tbody>
+
+          <tfoot>
+            <tr class="bg-slate-50/90 border-t-2 border-slate-200 text-xs font-bold">
+              <td colspan="2" class="px-4 py-3.5 uppercase tracking-wide text-slate-900">
+                {{ isFiltered() ? 'SOUS-TOTAUX FILTRÉS' : 'TOTAUX GÉNÉRAUX' }}
+              </td>
+              <td class="px-4 py-3.5 text-right font-mono tabular text-slate-900 whitespace-nowrap">
+                {{ totals().openingDebit | fcfa }}
+              </td>
+              <td class="px-4 py-3.5 text-right font-mono tabular text-slate-900 whitespace-nowrap">
+                {{ totals().openingCredit | fcfa }}
+              </td>
+              <td class="px-4 py-3.5 text-right font-mono tabular text-blue-700 whitespace-nowrap">
+                {{ totals().movementDebit | fcfa }}
+              </td>
+              <td class="px-4 py-3.5 text-right font-mono tabular text-blue-700 whitespace-nowrap">
+                {{ totals().movementCredit | fcfa }}
+              </td>
+              <td class="px-4 py-3.5 text-right font-mono tabular text-emerald-600 whitespace-nowrap">
+                {{ totals().closingDebit | fcfa }}
+              </td>
+              <td class="px-4 py-3.5 text-right font-mono tabular text-emerald-600 whitespace-nowrap">
+                {{ totals().closingCredit | fcfa }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
